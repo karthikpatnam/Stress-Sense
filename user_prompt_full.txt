@@ -1,0 +1,192 @@
+<USER_REQUEST>
+# Antigravity Prompt: Redesign StressSense Dashboard for Jury Presentation
+
+I want you to redesign the existing StressSense dashboard into a clean, minimal, interactive crop stress monitoring application.
+
+## 1. Design Reference
+
+Use Slide 4, titled **"Intelligent Triage & Interactive Evaluation"**, from the presentation file `StressSense_Precision_Drone_Monitoring.pptx` as the primary visual reference.
+
+Follow its visual language:
+
+- Off-white or very light cream background.
+- Subtle engineering grid pattern in the background.
+- Dark forest-green headings and borders.
+- Blue accents for selected regions and interactive elements.
+- Clean rectangular panels with thin borders.
+- Minimal text and clear visual hierarchy.
+- Large, meaningful visualizations instead of numerous charts.
+- Professional academic and engineering presentation style.
+
+Do not copy the slide literally. Adapt its design into a functional desktop-friendly web dashboard.
+
+## 2. Main Objective
+
+The current dashboard contains too much technical information for a project demonstration.
+
+I want a dashboard that allows a jury member to understand the following within 30–60 seconds:
+
+1. What image is being analyzed?
+2. Where are the crop stress regions?
+3. Which spatial regions does StressSense select?
+4. How does adaptive sampling reduce unnecessary data selection?
+5. What is the benefit compared with equal-budget sampling?
+
+The dashboard must prioritize visual explanation over technical statistics.
+
+## 3. Proposed Dashboard Layout
+
+### A. Header
+
+Display:
+
+- StressSense logo or project title.
+- Subtitle: "Adaptive Crop Stress Monitoring".
+- Dataset selection control.
+- A clear "Run Analysis" button.
+- A small system status indicator.
+
+Avoid excessive navigation menus.
+
+### B. Main Analysis Workspace
+
+Create a two-column layout.
+
+**Left panel — Crop Stress Visualization**
+
+Display:
+- Original RGB crop image.
+- NIR image.
+- RSDI stress heatmap.
+- Ground-truth anomaly overlay, when available.
+
+Provide a simple toggle or selector to switch between these visualizations.
+
+The image must be large enough to be understood during a live presentation.
+
+**Right panel — Adaptive Spatial Sampling**
+
+Display an interactive 4×4 spatial grid, following the reference slide.
+
+Requirements:
+- Each cell represents a spatial region.
+- Selected regions should be highlighted in blue.
+- Unselected regions should remain neutral grey.
+- Clicking a region should display its basic information.
+- Show the selected-region count and sampling budget.
+- Clearly distinguish algorithm-selected regions from manually selected regions.
+
+### C. Sampling Controls
+
+Provide only a few essential controls:
+
+- Sampling budget.
+- Exploration rate.
+- Category overlap threshold, if supported by the existing pipeline.
+
+Include a "Run Sampling" or "Re-simulate" button.
+
+Changing a parameter must trigger the corresponding computation if the pipeline supports it. Do not simulate live analysis by merely changing labels or displaying precomputed values.
+
+### D. Results Summary
+
+Display only four prominent metrics:
+
+1. Sampling reduction (%).
+2. Anomaly recall (%).
+3. Estimated energy savings (%).
+4. Number of selected regions.
+
+Use compact metric cards with large numbers and short labels.
+
+Use actual computed values from the existing evaluation pipeline. Clearly distinguish new-run results from previously computed benchmark results.
+
+### E. Strategy Comparison
+
+Provide a simple visual comparison:
+
+- Full/Uniform Sampling.
+- Equal-Budget Sampling.
+- StressSense Adaptive Sampling.
+
+Use three compact spatial-grid visualizations or a simple comparison chart.
+
+The audience should immediately understand that StressSense aims to prioritize relevant regions while reducing unnecessary sampling.
+
+### F. Three Feature Explanations
+
+At the bottom of the dashboard, include three concise feature strips inspired by Slide 4:
+
+1. **Crop Stress Analysis** — Extracts RSDI-based stress information from RGB/NIR imagery.
+2. **Adaptive Spatial Sampling** — Selects important regions using the existing heuristic sampling algorithm.
+3. **Interactive Evaluation** — Allows users to adjust supported parameters and compare sampling outcomes.
+
+Keep each explanation to one sentence.
+
+## 4. Presentation Mode
+
+Add a dedicated "Presentation Mode" that:
+
+- Hides unnecessary technical details.
+- Uses larger visualizations and readable metrics.
+- Removes debugging information and excessive tables.
+- Keeps the main analysis, spatial selection, and strategy comparison visible.
+- Uses a clean layout suitable for a projector or large display.
+
+The normal application mode may retain additional technical information, but presentation mode should be the default landing experience.
+
+## 5. Important Technical Requirements
+
+Before modifying anything:
+
+1. Inspect the existing dashboard implementation.
+2. Inspect the current data builder, generator, server, and launcher.
+3. Identify which visualizations use precomputed results.
+4. Identify which pipeline functions can process new inputs.
+5. Reuse existing algorithms, evaluation logic, and data artifacts wherever possible.
+
+Do not rewrite working backend logic unnecessarily.
+
+Do not remove the existing scientific audit information or benchmark artifacts. Keep detailed technical information accessible separately, rather than displaying everything on the main screen.
+
+Do not introduce drone hardware integration, physical sensor integration, or hardware benchmarking.
+
+Do not claim that the application supports arbitrary dataset uploads or real-time analysis unless those capabilities are genuinely implemented and tested.
+
+## 6. Visual and Functional Quality
+
+- Make the interface responsive for laptop and projector screens.
+- Ensure all buttons and controls work.
+- Use consistent typography, spacing, borders, and colors.
+- Avoid excessive animations, gradients, decorative icons, and unnecessary charts.
+- Ensure images and heatmaps maintain their aspect ratios.
+- Provide clear loading, success, and error states.
+- Keep the interface fast and suitable for offline use.
+
+## 7. Testing and Deliverables
+
+After implementation:
+
+1. Run the existing test suite.
+2. Add or update dashboard tests where necessary.
+3. Verify that the dashboard launches successfully on Windows 11.
+4. Verify that all interactive controls behave correctly.
+5. Verify that displayed metrics match the underlying result files.
+6. Verify that Presentation Mode hides unnecessary technical details.
+7. Generate an updated dashboard HTML file and update the Phase 5 implementation report.
+
+## Final Acceptance Criteria
+
+The redesigned dashboard should look like a polished academic project demonstration, not a research laboratory analytics console.
+
+A jury member should be able to understand the image, stress visualization, spatial selection, and benefit of adaptive sampling without navigating through multiple technical tabs.
+
+**Most important: simplify the presentation, not the underlying science. Preserve the correctness of StressSense while making its functionality immediately understandable.**
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-11-18T14:16:55+05:30.
+
+The user's current state is as follows:
+Active Document: p:\Stress-Sense\results\dashboard\index.html (LANGUAGE_UNSPECIFIED)
+Cursor is on line: 18
+</ADDITIONAL_METADATA>

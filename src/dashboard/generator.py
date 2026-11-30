@@ -1,7 +1,11 @@
 """HTML Dashboard generator for StressSense Phase 4 Stage 3.
 
-Compiles all benchmark metrics, spatial patch visualizations, and interactive widgets into a
-single, self-contained, high-performance HTML5/Tailwind/Canvas dashboard.
+Redesigned for Jury Presentation following Slide 4 ("Intelligent Triage & Interactive Evaluation")
+of StressSense_Precision_Drone_Monitoring.pptx.
+
+Compiles all benchmark metrics, representative patch base64 imagery, 4x4 spatial grids,
+dynamic re-simulation algorithms, strategy comparisons, and detailed engineering audits
+into a single, self-contained, high-performance HTML5 dashboard.
 """
 
 import json
@@ -18,856 +22,708 @@ from src.dashboard.data_builder import DashboardDataBuilder
 
 
 HTML_TEMPLATE = """<!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StressSense | Intelligent Drone Crop Monitoring & Distributed Analytics Dashboard</title>
+  <title>StressSense | Intelligent Drone Crop Monitoring Dashboard</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     :root {
-      --bg-base: #0f172a;
-      --bg-surface: #1e293b;
-      --bg-surface-elevated: #334155;
-      --border-subtle: #334155;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --color-primary: #38bdf8;
-      --color-success: #22c55e;
-      --color-warning: #f59e0b;
-      --color-danger: #ef4444;
-      --color-accent: #a855f7;
+      --bg-canvas: #F8F9F6;
+      --bg-card: #FFFFFF;
+      --bg-card-subtle: #F1F4F1;
+      --border-main: #D1DCD6;
+      --border-subtle: #E2E8F0;
+      --color-forest: #1B4332;
+      --color-forest-dark: #081C15;
+      --color-forest-light: #2D6A4F;
+      --color-forest-subtle: #E8F0EC;
+      --color-blue-primary: #2563EB;
+      --color-blue-dark: #1D4ED8;
+      --color-blue-light: #3B82F6;
+      --color-blue-subtle: #EFF6FF;
+      --color-stress-high: #DC2626;
+      --color-stress-mod: #D97706;
+      --color-stress-healthy: #16A34A;
+      --text-title: #081C15;
+      --text-body: #2D3748;
+      --text-muted: #64748B;
     }
-    html.light {
-      --bg-base: #f8fafc;
-      --bg-surface: #ffffff;
-      --bg-surface-elevated: #f1f5f9;
-      --border-subtle: #e2e8f0;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --color-primary: #0284c7;
-      --color-success: #16a34a;
-      --color-warning: #d97706;
-      --color-danger: #dc2626;
-      --color-accent: #9333ea;
-    }
+
     body {
-      background-color: var(--bg-base);
-      color: var(--text-main);
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(#CBD5E1 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      color: var(--text-body);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
+
     .custom-scroll::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     .custom-scroll::-webkit-scrollbar-track {
-      background: rgba(0, 0, 0, 0.1);
+      background: rgba(0, 0, 0, 0.05);
     }
     .custom-scroll::-webkit-scrollbar-thumb {
-      background: var(--border-subtle);
+      background: #CBD5E1;
       border-radius: 3px;
     }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-main);
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(27, 67, 50, 0.05);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .panel-card:hover {
+      box-shadow: 0 4px 12px rgba(27, 67, 50, 0.08);
+      border-color: #B7C9C0;
+    }
+
     .grid-cell {
+      aspect-ratio: 1 / 1;
       transition: all 0.15s ease-in-out;
+      border-radius: 4px;
+      user-select: none;
     }
     .grid-cell:hover {
-      transform: scale(1.05);
-      z-index: 20;
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
+      transform: scale(1.04);
+      z-index: 10;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
     }
+
+    .mini-grid-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 2px;
+    }
+
+    .layer-btn.active {
+      background-color: var(--color-forest);
+      color: #FFFFFF;
+      border-color: var(--color-forest);
+    }
+
     .tab-btn.active {
-      border-bottom: 2px solid var(--color-primary);
-      color: var(--color-primary);
-      font-weight: 600;
+      border-bottom: 2px solid var(--color-blue-primary);
+      color: var(--color-blue-primary);
+      font-weight: 700;
+    }
+
+    .kpi-number {
+      font-feature-settings: "tnum";
+      font-variant-numeric: tabular-nums;
     }
   </style>
 </head>
-<body class="min-h-screen antialiased flex flex-col custom-scroll">
+<body class="min-h-screen flex flex-col custom-scroll">
 
-  <!-- Header Banner -->
-  <header class="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] sticky top-0 z-50 px-6 py-3 shadow-md backdrop-blur-md">
+  <!-- Top App Header -->
+  <header class="border-b border-[var(--border-main)] bg-[var(--bg-card)]/95 backdrop-blur-md sticky top-0 z-50 px-6 py-3 shadow-xs">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      
+      <!-- Brand & Title -->
       <div class="flex items-center gap-3">
-        <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 flex items-center justify-center text-xl shadow-lg shadow-emerald-500/20">
+        <div class="h-10 w-10 rounded-lg bg-[var(--color-forest)] text-white flex items-center justify-center font-bold text-xl shadow-xs">
           🌾
         </div>
         <div>
-          <h1 class="text-lg font-bold tracking-tight text-[var(--text-main)] flex items-center gap-2">
-            StressSense
-            <span class="text-xs px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 font-medium">Phase 4 Stage 3</span>
-            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-medium">Audit: PASS WITH LIMITATIONS</span>
-          </h1>
-          <p class="text-xs text-[var(--text-muted)]">Cost- & Energy-Aware Drone Crop Health Monitoring via Adaptive Sampling & Apache Spark</p>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-extrabold tracking-tight text-[var(--color-forest-dark)]">StressSense</h1>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--color-forest-subtle)] text-[var(--color-forest)] border border-[var(--border-main)] font-semibold">Jury Presentation</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-[var(--color-blue-primary)] border border-blue-200 font-semibold">Slide 4 Adapted</span>
+          </div>
+          <p class="text-xs text-[var(--text-muted)] font-medium">Adaptive Crop Stress Monitoring • Precision Drone Analytics</p>
         </div>
       </div>
 
-      <!-- Quick Metrics Bar & Theme Switcher -->
-      <div class="flex items-center gap-3">
-        <div class="hidden lg:flex items-center gap-4 text-xs bg-[var(--bg-surface-elevated)] px-3 py-1.5 rounded-lg border border-[var(--border-subtle)]">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[var(--text-muted)]">Fleet:</span>
-            <span class="font-mono font-bold text-[var(--text-main)]">640 Patches (40 Fields)</span>
-          </div>
-          <div class="h-3 w-px bg-[var(--border-subtle)]"></div>
-          <div class="flex items-center gap-1.5">
-            <span class="text-[var(--text-muted)]">Canopy Reduction:</span>
-            <span class="font-mono font-bold text-emerald-400">61.76%</span>
-          </div>
-          <div class="h-3 w-px bg-[var(--border-subtle)]"></div>
-          <div class="flex items-center gap-1.5">
-            <span class="text-[var(--text-muted)]">Spark Steady:</span>
-            <span class="font-mono font-bold text-cyan-400">43.13 p/s</span>
-          </div>
-          <div class="h-3 w-px bg-[var(--border-subtle)]"></div>
-          <div class="flex items-center gap-1.5">
-            <span class="text-[var(--text-muted)]">Tests:</span>
-            <span class="font-mono font-bold text-emerald-400">111 / 111 Passed</span>
-          </div>
+      <!-- Dataset & Run Analysis Controls -->
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-2">
+          <label for="patchSelector" class="text-xs font-bold text-[var(--color-forest)] uppercase tracking-wider">Patch:</label>
+          <select id="patchSelector" onchange="onPatchSelectChange(parseInt(this.value))" class="text-xs font-semibold bg-[var(--bg-card)] border border-[var(--border-main)] text-[var(--text-title)] rounded-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[var(--color-blue-primary)] shadow-xs">
+            <!-- Populated dynamically with representative patches -->
+          </select>
         </div>
-
-        <button id="themeToggleBtn" onclick="toggleTheme()" class="p-2 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors" title="Toggle Light/Dark Theme">
-          <span id="themeIcon">☀️</span>
+        
+        <button id="btnRunAnalysis" onclick="triggerRunAnalysis()" class="px-3.5 py-1.5 rounded-md bg-[var(--color-forest)] hover:bg-[var(--color-forest-light)] text-white text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer">
+          <span>▶</span> Run Analysis
         </button>
       </div>
-    </div>
 
-    <!-- Navigation Tabs -->
-    <div class="max-w-7xl mx-auto mt-3 flex items-center gap-6 text-sm border-t border-[var(--border-subtle)]/50 pt-2 overflow-x-auto no-scrollbar">
-      <button class="tab-btn active pb-2 flex items-center gap-1.5 whitespace-nowrap transition-colors" onclick="switchTab('tab-overview')">
-        <span>📊</span> Executive Overview & Fleet KPIs
-      </button>
-      <button class="tab-btn pb-2 flex items-center gap-1.5 whitespace-nowrap transition-colors text-[var(--text-muted)] hover:text-[var(--text-main)]" onclick="switchTab('tab-inspector')">
-        <span>🛰️</span> Interactive Spatial Patch Inspector
-      </button>
-      <button class="tab-btn pb-2 flex items-center gap-1.5 whitespace-nowrap transition-colors text-[var(--text-muted)] hover:text-[var(--text-main)]" onclick="switchTab('tab-sensitivity')">
-        <span>🎯</span> Category Sensitivity & Attribution
-      </button>
-      <button class="tab-btn pb-2 flex items-center gap-1.5 whitespace-nowrap transition-colors text-[var(--text-muted)] hover:text-[var(--text-main)]" onclick="switchTab('tab-spark')">
-        <span>⚡</span> Apache Spark Distributed Scaling
-      </button>
-      <button class="tab-btn pb-2 flex items-center gap-1.5 whitespace-nowrap transition-colors text-[var(--text-muted)] hover:text-[var(--text-main)]" onclick="switchTab('tab-catalog')">
-        <span>📋</span> Fleet Catalog & Patch Table
-      </button>
-      <button class="tab-btn pb-2 flex items-center gap-1.5 whitespace-nowrap transition-colors text-[var(--text-muted)] hover:text-[var(--text-main)]" onclick="switchTab('tab-audit')">
-        <span>🔬</span> Scientific Audit Disclosures
-      </button>
+      <!-- Status Indicator & Mode Switcher -->
+      <div class="flex items-center gap-3">
+        <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--color-forest-subtle)] border border-[var(--border-main)] text-[11px] text-[var(--color-forest)] font-medium">
+          <span class="h-2 w-2 rounded-full bg-[var(--color-stress-healthy)] animate-pulse"></span>
+          <span>Engine: Spark 3.5.3 (640 Calibrated)</span>
+        </div>
+
+        <!-- Mode Toggle Pill -->
+        <div class="flex bg-[var(--bg-card-subtle)] p-0.5 rounded-lg border border-[var(--border-main)] text-xs font-semibold">
+          <button id="btnModePres" onclick="switchViewMode('presentation')" class="px-3 py-1 rounded-md bg-white text-[var(--color-forest)] shadow-xs transition-all cursor-pointer">
+            Presentation
+          </button>
+          <button id="btnModeDetail" onclick="switchViewMode('detailed')" class="px-3 py-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-title)] transition-all cursor-pointer">
+            Detailed Mode
+          </button>
+        </div>
+      </div>
+
     </div>
   </header>
 
-  <!-- Main Content Container -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-6 space-y-6">
+  <!-- ============================================================ -->
+  <!-- MAIN PRESENTATION VIEW (Default Clean Landing View for Jury) -->
+  <!-- ============================================================ -->
+  <main id="presentationView" class="max-w-7xl mx-auto w-full px-6 py-6 space-y-6 flex-1">
 
-    <!-- ========================================================================= -->
-    <!-- TAB 1: EXECUTIVE OVERVIEW & FLEET KPIS -->
-    <!-- ========================================================================= -->
-    <section id="tab-overview" class="tab-content space-y-6">
-      
-      <!-- Key KPI Cards Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        
-        <div class="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] shadow-sm">
-          <div class="flex items-center justify-between text-xs text-[var(--text-muted)] mb-1">
-            <span>Canopy Reduction</span>
-            <span class="text-emerald-400 font-bold">Primary</span>
-          </div>
-          <div class="text-2xl font-bold font-mono text-emerald-400" id="kpi-canopy-red">61.76%</div>
-          <p class="text-[11px] text-[var(--text-muted)] mt-1">Valid canopy regions saved from transmission (Median: 62.5%)</p>
-        </div>
-
-        <div class="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] shadow-sm">
-          <div class="flex items-center justify-between text-xs text-[var(--text-muted)] mb-1">
-            <span>Energy Proxy Savings</span>
-            <span class="text-cyan-400 font-bold">Proxy</span>
-          </div>
-          <div class="text-2xl font-bold font-mono text-cyan-400" id="kpi-energy-red">59.78%</div>
-          <p class="text-[11px] text-[var(--text-muted)] mt-1">834.87 J (Full) → 335.79 J (Adaptive) per patch</p>
-        </div>
-
-        <div class="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] shadow-sm">
-          <div class="flex items-center justify-between text-xs text-[var(--text-muted)] mb-1">
-            <span>High-Stress Capture</span>
-            <span class="text-amber-400 font-bold">+47.8%</span>
-          </div>
-          <div class="text-2xl font-bold font-mono text-amber-400" id="kpi-high-stress">86.58%</div>
-          <p class="text-[11px] text-[var(--text-muted)] mt-1">Adaptive vs. 38.83% Equal-Budget under identical budget</p>
-        </div>
-
-        <div class="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] shadow-sm">
-          <div class="flex items-center justify-between text-xs text-[var(--text-muted)] mb-1">
-            <span>Composite Recall</span>
-            <span class="text-purple-400 font-bold">Invariant</span>
-          </div>
-          <div class="text-2xl font-bold font-mono text-purple-400" id="kpi-recall">48.37%</div>
-          <p class="text-[11px] text-[var(--text-muted)] mt-1">Adaptive vs. 41.53% Equal (Any-positive-pixel rule on 130 patches)</p>
-        </div>
-
-        <div class="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] shadow-sm">
-          <div class="flex items-center justify-between text-xs text-[var(--text-muted)] mb-1">
-            <span>Overall Precision</span>
-            <span class="text-sky-400 font-bold">Empirical</span>
-          </div>
-          <div class="text-2xl font-bold font-mono text-sky-400" id="kpi-precision">45.20%</div>
-          <p class="text-[11px] text-[var(--text-muted)] mt-1">Adaptive vs. 38.99% Equal-Budget baseline</p>
-        </div>
-
-        <div class="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] shadow-sm">
-          <div class="flex items-center justify-between text-xs text-[var(--text-muted)] mb-1">
-            <span>Spark Throughput</span>
-            <span class="text-emerald-400 font-bold">Steady</span>
-          </div>
-          <div class="text-2xl font-bold font-mono text-emerald-400" id="kpi-spark-tput">43.13 p/s</div>
-          <p class="text-[11px] text-[var(--text-muted)] mt-1">14.84s steady state compute across 640 patches</p>
-        </div>
-
-      </div>
-
-      <!-- Comparative Strategy Comparison Section -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        <div class="lg:col-span-2 bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-subtle)] space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-[var(--text-main)] flex items-center gap-2">
-              <span>🎯</span> Three-Way Sampling Strategy Comparison (Equal-Budget Parity)
-            </h2>
-            <span class="text-xs text-[var(--text-muted)]">N = 640 Fleet Patches</span>
-          </div>
-          
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="border-b border-[var(--border-subtle)] text-[var(--text-muted)] font-medium">
-                <tr>
-                  <th class="pb-2">Strategy</th>
-                  <th class="pb-2">Canopy Sampling Budget</th>
-                  <th class="pb-2">Canopy Reduction</th>
-                  <th class="pb-2">High-Stress Coverage</th>
-                  <th class="pb-2">Anomaly Recall</th>
-                  <th class="pb-2">Proxy Energy / Patch</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[var(--border-subtle)] font-mono">
-                <tr class="hover:bg-[var(--bg-surface-elevated)] transition-colors">
-                  <td class="py-2.5 font-bold text-cyan-400">Adaptive Sampling (StressSense)</td>
-                  <td class="py-2.5">Dynamic K (35% valid canopy)</td>
-                  <td class="py-2.5 text-emerald-400 font-bold">61.76% ± 12.8%</td>
-                  <td class="py-2.5 text-amber-400 font-bold">86.58% ± 22.4%</td>
-                  <td class="py-2.5 text-purple-400 font-bold">48.37% ± 39.7%</td>
-                  <td class="py-2.5 text-emerald-400 font-bold">335.79 J (-59.78%)</td>
-                </tr>
-                <tr class="hover:bg-[var(--bg-surface-elevated)] transition-colors">
-                  <td class="py-2.5 font-bold text-[var(--text-muted)]">Equal-Budget Uniform Baseline</td>
-                  <td class="py-2.5">Identical K (Random selection)</td>
-                  <td class="py-2.5 text-emerald-400 font-bold">61.76% ± 12.8%</td>
-                  <td class="py-2.5 text-[var(--text-muted)]">38.83% ± 18.5%</td>
-                  <td class="py-2.5 text-[var(--text-muted)]">41.53% ± 23.6%</td>
-                  <td class="py-2.5 text-[var(--text-muted)]">335.79 J (-59.78%)</td>
-                </tr>
-                <tr class="hover:bg-[var(--bg-surface-elevated)] transition-colors">
-                  <td class="py-2.5 font-bold text-rose-400">Full Uniform (Conventional Drone)</td>
-                  <td class="py-2.5">100% of Valid Canopy Regions</td>
-                  <td class="py-2.5 text-rose-400">0.00% (No savings)</td>
-                  <td class="py-2.5 text-rose-400">100.00% (Brute force)</td>
-                  <td class="py-2.5 text-rose-400">100.00% (Brute force)</td>
-                  <td class="py-2.5 text-rose-400">834.87 J (Baseline)</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="bg-[var(--bg-surface-elevated)] p-3 rounded-lg border border-[var(--border-subtle)] text-xs text-[var(--text-muted)] space-y-1">
-            <p><strong class="text-[var(--text-main)]">Statistical Rigor Disclosure (&alpha; = 0.01):</strong> Both Adaptive and Equal-Budget Uniform strategies evaluate identical per-patch region budgets, guaranteeing mathematical energy parity ($335.79\text{ J}$ identical). Under equal expenditure, Adaptive Sampling captures <strong class="text-amber-400">+47.75% more high-stress regions</strong> ($p < 10^{-15}$, paired Wilcoxon) and <strong class="text-purple-400">+6.84% more ground-truth anomalies</strong>.</p>
-          </div>
-        </div>
-
-        <!-- Fleet Denominator Breakdown Card -->
-        <div class="bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-subtle)] space-y-4">
-          <h2 class="text-sm font-bold text-[var(--text-main)] flex items-center gap-2">
-            <span>📐</span> Fleet Denominator Taxonomy
-          </h2>
-          <div class="space-y-2 text-xs">
-            <div class="flex justify-between items-center p-2 rounded bg-[var(--bg-surface-elevated)]">
-              <span class="text-[var(--text-muted)]">Total Fleet Patches</span>
-              <span class="font-mono font-bold text-[var(--text-main)]">640 patches</span>
-            </div>
-            <div class="flex justify-between items-center p-2 rounded bg-[var(--bg-surface-elevated)]">
-              <span class="text-[var(--text-muted)]">Annotated Patches (Train + Val)</span>
-              <span class="font-mono font-bold text-[var(--text-main)]">480 patches</span>
-            </div>
-            <div class="flex justify-between items-center p-2 rounded bg-[var(--bg-surface-elevated)]">
-              <span class="text-[var(--text-muted)]">Anomalous Patches (GT > 0)</span>
-              <span class="font-mono font-bold text-amber-400">130 patches</span>
-            </div>
-            <div class="flex justify-between items-center p-2 rounded bg-[var(--bg-surface-elevated)]">
-              <span class="text-[var(--text-muted)]">Healthy Patches (0 Anomaly)</span>
-              <span class="font-mono font-bold text-emerald-400">350 patches</span>
-            </div>
-            <div class="flex justify-between items-center p-2 rounded bg-[var(--bg-surface-elevated)]">
-              <span class="text-[var(--text-muted)]">Unlabeled Test Split</span>
-              <span class="font-mono font-bold text-[var(--text-muted)]">160 patches (Excluded from GT)</span>
-            </div>
-            <div class="flex justify-between items-center p-2 rounded bg-[var(--bg-surface-elevated)]">
-              <span class="text-[var(--text-muted)]">Valid Crop Canopy Regions</span>
-              <span class="font-mono font-bold text-cyan-400">8,920 regions (of 10,240)</span>
-            </div>
-          </div>
-          <p class="text-[11px] text-[var(--text-muted)] italic">
-            *Ground-truth masks are strictly post-hoc diagnostic references. Unlabeled test patches carry None for recall and are never included in ground-truth denominators.
-          </p>
-        </div>
-
-      </div>
-
-    </section>
-
-    <!-- ========================================================================= -->
-    <!-- TAB 2: INTERACTIVE SPATIAL PATCH INSPECTOR -->
-    <!-- ========================================================================= -->
-    <section id="tab-inspector" class="tab-content hidden space-y-6">
-      
-      <!-- Selector & Parameter Controls -->
-      <div class="bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-subtle)] space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 class="text-sm font-bold text-[var(--text-main)] flex items-center gap-2">
-              <span>🛰️</span> Representative Crop Patch Selector
-            </h2>
-            <p class="text-xs text-[var(--text-muted)]">Explore authentic Agriculture-Vision multi-spectral tiles with dynamic client-side sampling re-simulation</p>
-          </div>
-          
-          <!-- Patch Quick Buttons -->
-          <div class="flex flex-wrap items-center gap-2" id="patchButtonContainer">
-            <!-- Injected dynamically via JS -->
-          </div>
-        </div>
-
-        <!-- Interactive Sliders Bar -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-[var(--border-subtle)] text-xs">
-          <div>
-            <div class="flex justify-between mb-1">
-              <label class="text-[var(--text-muted)] font-medium">Sampling Budget Ratio (K / Valid):</label>
-              <span class="font-mono font-bold text-cyan-400" id="budgetSliderVal">35%</span>
-            </div>
-            <input type="range" id="budgetRatioSlider" min="10" max="60" step="5" value="35" class="w-full accent-cyan-400" oninput="updateInteractiveBudget(this.value)">
-          </div>
-
-          <div>
-            <div class="flex justify-between mb-1">
-              <label class="text-[var(--text-muted)] font-medium">Healthy Exploration Rate:</label>
-              <span class="font-mono font-bold text-purple-400" id="explorSliderVal">5%</span>
-            </div>
-            <input type="range" id="explorationSlider" min="0" max="20" step="5" value="5" class="w-full accent-purple-400" oninput="updateInteractiveExploration(this.value)">
-          </div>
-
-          <div>
-            <div class="flex justify-between mb-1">
-              <label class="text-[var(--text-muted)] font-medium">Active Layer View:</label>
-              <span class="font-mono font-bold text-emerald-400" id="activeLayerLabel">RSDI Spectral Contrast</span>
-            </div>
-            <select id="layerSelect" class="w-full bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded px-2.5 py-1 text-xs text-[var(--text-main)]" onchange="changeLayer(this.value)">
-              <option value="rsdi">RSDI Empirical Contrast Heatmap</option>
-              <option value="rgb">RGB Aerial Imagery</option>
-              <option value="nir">Near-Infrared (NIR) Band</option>
-              <option value="gt">Ground-Truth Anomaly Mask Overlay</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <!-- Spatial Visualizer Grid & Detail Panel -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        <!-- Left: Image & 4x4 Grid Overlay (7 cols) -->
-        <div class="lg:col-span-7 bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-subtle)] space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-[var(--text-main)] flex items-center gap-2">
-              <span id="currentPatchTitle">Standing Water (Contiguous Flood)</span>
-            </h3>
-            <span class="text-xs font-mono text-[var(--text-muted)]" id="currentPatchMeta">128x128 px | Grid: 4x4 (32x32 px/cell)</span>
-          </div>
-
-          <!-- Main Interactive Canvas Viewport -->
-          <div class="relative w-full aspect-square max-w-[480px] mx-auto rounded-lg overflow-hidden border border-[var(--border-subtle)] shadow-inner bg-black">
-            <!-- Background Layer Image -->
-            <img id="patchBaseImage" src="" alt="Patch Layer" class="w-full h-full object-cover">
-            
-            <!-- Ground Truth Mask Overlay Layer -->
-            <img id="patchGtOverlay" src="" alt="GT Overlay" class="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-60 hidden">
-
-            <!-- 4x4 Interactive Grid Overlay -->
-            <div id="spatialGridOverlay" class="absolute inset-0 grid grid-cols-4 grid-rows-4 pointer-events-auto">
-              <!-- 16 region cells injected via JS -->
-            </div>
-          </div>
-
-          <!-- Legend Bar -->
-          <div class="flex flex-wrap items-center justify-center gap-4 text-xs pt-2 border-t border-[var(--border-subtle)]">
-            <div class="flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-rose-500/80 border border-rose-300"></span>
-              <span class="text-[var(--text-muted)]">High Stress Guarantee (Priority 1)</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-amber-500/80 border border-amber-300"></span>
-              <span class="text-[var(--text-muted)]">Moderate Stress (Priority 2)</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-blue-500/80 border border-blue-300"></span>
-              <span class="text-[var(--text-muted)]">Healthy Exploration (Priority 3)</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-neutral-600/60 border border-neutral-400"></span>
-              <span class="text-[var(--text-muted)]">Unselected Valid</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-neutral-900/90 border border-neutral-700"></span>
-              <span class="text-[var(--text-muted)]">Invalid / Boundary</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right: Cell Inspector & Live Patch Metrics (5 cols) -->
-        <div class="lg:col-span-5 space-y-4">
-          
-          <!-- Hovered Region Details Card -->
-          <div class="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-3">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center justify-between">
-              <span>Region Cell Inspector</span>
-              <span id="inspectedRegionId" class="font-mono text-xs text-[var(--text-main)]">Hover over a grid cell</span>
-            </h4>
-            
-            <div class="grid grid-cols-2 gap-2 text-xs" id="regionInspectorStats">
-              <div class="p-2 rounded bg-[var(--bg-surface-elevated)]">
-                <span class="text-[var(--text-muted)] block text-[10px]">Grid Coordinates</span>
-                <span class="font-mono font-bold text-[var(--text-main)]" id="regCoord">--</span>
-              </div>
-              <div class="p-2 rounded bg-[var(--bg-surface-elevated)]">
-                <span class="text-[var(--text-muted)] block text-[10px]">RSDI Empirical Score</span>
-                <span class="font-mono font-bold text-[var(--text-main)]" id="regRsdi">--</span>
-              </div>
-              <div class="p-2 rounded bg-[var(--bg-surface-elevated)]">
-                <span class="text-[var(--text-muted)] block text-[10px]">Priority Tier</span>
-                <span class="font-mono font-bold text-[var(--text-main)]" id="regTier">--</span>
-              </div>
-              <div class="p-2 rounded bg-[var(--bg-surface-elevated)]">
-                <span class="text-[var(--text-muted)] block text-[10px]">Sampling Status</span>
-                <span class="font-mono font-bold text-[var(--text-main)]" id="regStatus">--</span>
-              </div>
-              <div class="p-2 rounded bg-[var(--bg-surface-elevated)] col-span-2">
-                <span class="text-[var(--text-muted)] block text-[10px]">Ground-Truth Anomaly</span>
-                <span class="font-mono font-bold text-[var(--text-main)]" id="regGt">--</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Dynamic Patch Re-Simulation Metrics Card -->
-          <div class="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-3">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center justify-between">
-              <span>Live Patch Sampling Re-Simulation</span>
-              <span class="text-[10px] text-[var(--text-muted)]">Real-Time JS Engine</span>
-            </h4>
-            
-            <div class="space-y-2 text-xs">
-              <div class="flex justify-between items-center py-1 border-b border-[var(--border-subtle)]/50">
-                <span class="text-[var(--text-muted)]">Valid Canopy Regions:</span>
-                <span class="font-mono font-bold text-[var(--text-main)]" id="dynValidCount">--</span>
-              </div>
-              <div class="flex justify-between items-center py-1 border-b border-[var(--border-subtle)]/50">
-                <span class="text-[var(--text-muted)]">Allocated Sampling Budget (K):</span>
-                <span class="font-mono font-bold text-cyan-400" id="dynKCount">--</span>
-              </div>
-              <div class="flex justify-between items-center py-1 border-b border-[var(--border-subtle)]/50">
-                <span class="text-[var(--text-muted)]">Canopy Reduction Savings:</span>
-                <span class="font-mono font-bold text-emerald-400" id="dynCanopyRed">--</span>
-              </div>
-              <div class="flex justify-between items-center py-1 border-b border-[var(--border-subtle)]/50">
-                <span class="text-[var(--text-muted)]">High-Stress Regions Captured:</span>
-                <span class="font-mono font-bold text-amber-400" id="dynHighStressCap">--</span>
-              </div>
-              <div class="flex justify-between items-center py-1 border-b border-[var(--border-subtle)]/50">
-                <span class="text-[var(--text-muted)]">Ground-Truth Anomaly Recall:</span>
-                <span class="font-mono font-bold text-purple-400" id="dynGtRecall">--</span>
-              </div>
-              <div class="flex justify-between items-center py-1">
-                <span class="text-[var(--text-muted)]">Estimated Energy (Adaptive vs Full):</span>
-                <span class="font-mono font-bold text-emerald-400" id="dynEnergy">--</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Explanation Box -->
-          <div class="p-3 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)] space-y-1">
-            <p><strong class="text-[var(--text-main)]">Operational Insight:</strong> The drone guarantees transmission for all high-deficit cells (red rings) before allocating moderate stress and exploration quotas. Notice how adjusting the budget slider re-ranks cells without ever needing a model re-train or network call.</p>
-          </div>
-
-        </div>
-
-      </div>
-
-    </section>
-
-    <!-- ========================================================================= -->
-    <!-- TAB 3: CATEGORY SENSITIVITY & ATTRIBUTION -->
-    <!-- ========================================================================= -->
-    <section id="tab-sensitivity" class="tab-content hidden space-y-6">
-      
-      <!-- Threshold Selector Bar -->
-      <div class="bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-subtle)] space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 class="text-sm font-bold text-[var(--text-main)] flex items-center gap-2">
-              <span>🎯</span> Spatial Overlap Sensitivity Sweeps (&tau; = 0%, 5%, 10%, 20%)
-            </h2>
-            <p class="text-xs text-[var(--text-muted)]">Analyze how varying the spatial overlap threshold impacts category-specific qualifying denominators and recall</p>
-          </div>
-          
-          <div class="flex items-center gap-2 bg-[var(--bg-surface-elevated)] p-1 rounded-lg border border-[var(--border-subtle)]" id="thresholdToggleGroup">
-            <button class="px-3 py-1 rounded text-xs font-mono font-medium transition-colors bg-cyan-500 text-white" onclick="selectThreshold('0%')">0% Overlap</button>
-            <button class="px-3 py-1 rounded text-xs font-mono font-medium transition-colors text-[var(--text-muted)] hover:text-[var(--text-main)]" onclick="selectThreshold('5%')">5% Overlap</button>
-            <button class="px-3 py-1 rounded text-xs font-mono font-medium transition-colors text-[var(--text-muted)] hover:text-[var(--text-main)]" onclick="selectThreshold('10%')">10% (Default)</button>
-            <button class="px-3 py-1 rounded text-xs font-mono font-medium transition-colors text-[var(--text-muted)] hover:text-[var(--text-main)]" onclick="selectThreshold('20%')">20% Overlap</button>
-          </div>
-        </div>
-
-        <!-- Sensitivity Table -->
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs" id="sensitivityTable">
-            <thead class="border-b border-[var(--border-subtle)] text-[var(--text-muted)] font-medium">
-              <tr>
-                <th class="pb-2">Anomaly Category</th>
-                <th class="pb-2">Qualifying Patches (N_p)</th>
-                <th class="pb-2">Qualifying Regions (N_r)</th>
-                <th class="pb-2">Adaptive Macro Mean Recall</th>
-                <th class="pb-2">Adaptive Pooled Micro Recall</th>
-                <th class="pb-2">Equal-Budget Baseline Recall</th>
-                <th class="pb-2">Adaptive Advantage</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[var(--border-subtle)] font-mono" id="sensitivityTableBody">
-              <!-- Dynamically rendered via JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Deep Scientific Explanation Cards Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        <div class="bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-subtle)] space-y-3">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
-            <span>📉</span> Mechanism of Denominator Contraction & Selection Bias
-          </h3>
-          <p class="text-xs text-[var(--text-muted)] leading-relaxed">
-            As the overlap threshold increases from <span class="font-mono text-[var(--text-main)]">0% → 20%</span>, the total regional denominator contracts from <strong class="text-[var(--text-main)]">881 → 623 regions (-29.3%)</strong>.
-          </p>
-          <p class="text-xs text-[var(--text-muted)] leading-relaxed">
-            For linear erosion channels like <code class="text-cyan-400">waterway</code>, grid cells that only clip the outer edge of a ditch cover $1-40$ pixels ($0.1\%-3.9\%$ of the cell). In these peripheral cells, <strong class="text-[var(--text-main)]">96% to 99% of the pixels are normal, healthy crop canopy</strong>. Because their area-averaged spectral contrast is normal, the uncalibrated heuristic correctly assigns them low deficit priority.
-          </p>
-          <p class="text-xs text-[var(--text-muted)] leading-relaxed">
-            At stricter thresholds (&ge; 20%), these grazing cells are excluded from the test set, leaving only core waterway cells. The measured recall increases from <strong class="text-emerald-400">81.53% to 98.33%</strong> entirely because the evaluation denominator contracted, not because the drone changed its sampling decisions.
-          </p>
-        </div>
-
-        <div class="bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-subtle)] space-y-3">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-purple-400 flex items-center gap-2">
-            <span>🔒</span> Mathematical Invariance of Composite Recall (48.37%)
-          </h3>
-          <p class="text-xs text-[var(--text-muted)] leading-relaxed">
-            Across all four overlap thresholds, composite anomaly recall remains <strong class="text-purple-400">identically 48.37%</strong> across the 130 anomalous patches.
-          </p>
-          <div class="p-3 rounded bg-[var(--bg-surface-elevated)] font-mono text-[11px] text-purple-300">
-            gt_has_anomaly(r) = I( count_nonzero( M_composite[r] > 0 ) > 0 )
-          </div>
-          <p class="text-xs text-[var(--text-muted)] leading-relaxed">
-            Because overall anomaly presence is based strictly on the binary <strong class="text-[var(--text-main)]">any-positive-pixel rule</strong> on the composite mask, category attribution thresholds do not modify the composite ground-truth set or the sampling decisions. This invariance proves that the evaluation framework maintains strict decoupling without cross-contamination.
-          </p>
-        </div>
-
-      </div>
-
-    </section>
-
-    <!-- ========================================================================= -->
-    <!-- TAB 4: APACHE SPARK DISTRIBUTED SCALING -->
-    <!-- ========================================================================= -->
-    <section id="tab-spark" class="tab-content hidden space-y-6">
-      
-      <!-- Spark Telemetry Overview Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        
-        <div class="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)]">
-          <span class="text-xs text-[var(--text-muted)] block">Cold JVM Startup</span>
-          <span class="text-2xl font-bold font-mono text-amber-400">12.46s</span>
-          <span class="text-[11px] text-[var(--text-muted)] block mt-1">One-time Java 17 + Py4J gateway init</span>
-        </div>
-
-        <div class="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)]">
-          <span class="text-xs text-[var(--text-muted)] block">Steady-State Compute</span>
-          <span class="text-2xl font-bold font-mono text-cyan-400">14.84s</span>
-          <span class="text-[11px] text-[var(--text-muted)] block mt-1">RDD mapPartitions across 640 patches</span>
-        </div>
-
-        <div class="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)]">
-          <span class="text-xs text-[var(--text-muted)] block">Steady Throughput</span>
-          <span class="text-2xl font-bold font-mono text-emerald-400">43.13 p/s</span>
-          <span class="text-[11px] text-[var(--text-muted)] block mt-1">Patches evaluated per second</span>
-        </div>
-
-        <div class="bg-[var(--bg-surface)] p-4 rounded-xl border border-[var(--border-subtle)]">
-          <span class="text-xs text-[var(--text-muted)] block">Driver Overhead Delta</span>
-          <span class="text-2xl font-bold font-mono text-purple-400">0.071s</span>
-          <span class="text-[11px] text-[var(--text-muted)] block mt-1">~0.7% total latency (broadcast + collect)</span>
-        </div>
-
-      </div>
-
-      <!-- Scaling Comparison Table -->
-      <div class="bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-subtle)] space-y-4">
-        <h2 class="text-sm font-bold text-[var(--text-main)] flex items-center justify-between">
-          <span>⚡ Worker Thread Core Scaling Benchmark (160 Validation Patches)</span>
-          <span class="text-xs font-mono text-[var(--text-muted)]">Single-Machine vs. local[1], local[2], local[4]</span>
-        </h2>
-        
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="border-b border-[var(--border-subtle)] text-[var(--text-muted)] font-medium">
-              <tr>
-                <th class="pb-2">Execution Environment</th>
-                <th class="pb-2">Cores</th>
-                <th class="pb-2">Startup Overhead</th>
-                <th class="pb-2">Steady-State Compute</th>
-                <th class="pb-2">Total Wall-Clock</th>
-                <th class="pb-2">Throughput</th>
-                <th class="pb-2">Speedup vs Native</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[var(--border-subtle)] font-mono">
-              <tr class="hover:bg-[var(--bg-surface-elevated)] transition-colors">
-                <td class="py-2.5 font-bold text-emerald-400">Single-Machine Native Baseline</td>
-                <td class="py-2.5">1 (Native)</td>
-                <td class="py-2.5">0.0000s</td>
-                <td class="py-2.5">3.0618s</td>
-                <td class="py-2.5 text-emerald-400 font-bold">3.0618s</td>
-                <td class="py-2.5 text-emerald-400 font-bold">52.26 p/s</td>
-                <td class="py-2.5 font-bold text-emerald-400">1.00x (Baseline)</td>
-              </tr>
-              <tr class="hover:bg-[var(--bg-surface-elevated)] transition-colors">
-                <td class="py-2.5 font-bold text-cyan-400">Spark local[1] (Single Worker)</td>
-                <td class="py-2.5">1</td>
-                <td class="py-2.5 text-amber-400">0.3091s</td>
-                <td class="py-2.5">9.6796s</td>
-                <td class="py-2.5">10.0622s</td>
-                <td class="py-2.5">16.53 p/s</td>
-                <td class="py-2.5 text-rose-400">0.30x (IPC Slowdown)</td>
-              </tr>
-              <tr class="hover:bg-[var(--bg-surface-elevated)] transition-colors">
-                <td class="py-2.5 font-bold text-cyan-400">Spark local[2] (Dual Worker)</td>
-                <td class="py-2.5">2</td>
-                <td class="py-2.5 text-amber-400">0.2367s</td>
-                <td class="py-2.5">8.6953s</td>
-                <td class="py-2.5">9.0034s</td>
-                <td class="py-2.5 font-bold text-cyan-400">18.40 p/s</td>
-                <td class="py-2.5 text-rose-400">0.34x (IPC Slowdown)</td>
-              </tr>
-              <tr class="hover:bg-[var(--bg-surface-elevated)] transition-colors">
-                <td class="py-2.5 font-bold text-cyan-400">Spark local[4] (Quad Worker)</td>
-                <td class="py-2.5">4</td>
-                <td class="py-2.5 text-amber-400">0.2252s</td>
-                <td class="py-2.5">10.8656s</td>
-                <td class="py-2.5">11.1721s</td>
-                <td class="py-2.5">14.73 p/s</td>
-                <td class="py-2.5 text-rose-400">0.27x (I/O Contention)</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="p-3 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-muted)] space-y-1">
-          <p><strong class="text-[var(--text-main)]">Methodological Scalability Disclosure:</strong> On a single development machine, native vectorized NumPy operations in a single Python thread outperform local Spark execution ($52.26\text{ p/s}$ vs. $14.73 - 18.40\text{ p/s}$). This occurs because local mode incurs Py4J socket serialization, JVM-to-Python IPC, and single-disk file read contention. Apache Spark's true design value is horizontal scaling across multi-node cloud clusters (e.g. Google Cloud Dataproc) for multi-terabyte fleet surveys.</p>
-        </div>
-      </div>
-
-      <!-- Cloud Multi-Node Extrapolation Calculator -->
-      <div class="bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-subtle)] space-y-4">
-        <h2 class="text-sm font-bold text-[var(--text-main)] flex items-center justify-between">
-          <span>☁️ Enterprise Cloud Cluster Scaling Extrapolation (Google Cloud Dataproc)</span>
-          <span class="text-xs text-[var(--text-muted)]">Estimating Horizontal Scale-Out</span>
-        </h2>
-
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div class="p-4 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]">
-            <span class="text-xs text-[var(--text-muted)] block">1 Worker Node (4 Cores)</span>
-            <span class="text-xl font-bold font-mono text-[var(--text-main)]">232 sec</span>
-            <span class="text-[11px] text-[var(--text-muted)] block mt-1">43.1 p/s (Baseline efficiency)</span>
-          </div>
-
-          <div class="p-4 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]">
-            <span class="text-xs text-[var(--text-muted)] block">4 Worker Nodes (16 Cores)</span>
-            <span class="text-xl font-bold font-mono text-cyan-400">65 sec (3.57x)</span>
-            <span class="text-[11px] text-[var(--text-muted)] block mt-1">153.8 p/s (89% cluster efficiency)</span>
-          </div>
-
-          <div class="p-4 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]">
-            <span class="text-xs text-[var(--text-muted)] block">8 Worker Nodes (32 Cores)</span>
-            <span class="text-xl font-bold font-mono text-emerald-400">36 sec (6.44x)</span>
-            <span class="text-[11px] text-[var(--text-muted)] block mt-1">277.8 p/s (81% cluster efficiency)</span>
-          </div>
-
-          <div class="p-4 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]">
-            <span class="text-xs text-[var(--text-muted)] block">16 Worker Nodes (64 Cores)</span>
-            <span class="text-xl font-bold font-mono text-purple-400">21 sec (11.0x)</span>
-            <span class="text-[11px] text-[var(--text-muted)] block mt-1">476.2 p/s (69% cluster efficiency)</span>
-          </div>
-        </div>
-      </div>
-
-    </section>
-
-    <!-- ========================================================================= -->
-    <!-- TAB 5: FLEET CATALOG & PATCH TABLE -->
-    <!-- ========================================================================= -->
-    <section id="tab-catalog" class="tab-content hidden space-y-6">
-      
-      <div class="bg-[var(--bg-surface)] p-5 rounded-xl border border-[var(--border-subtle)] space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 class="text-sm font-bold text-[var(--text-main)] flex items-center gap-2">
-              <span>📋</span> Fleet Patch Catalog (All 640 Evaluated Patches)
-            </h2>
-            <p class="text-xs text-[var(--text-muted)]">Search, filter, and inspect metrics for every patch across the 40 flight codes</p>
-          </div>
-
-          <!-- Table Search & Filters -->
-          <div class="flex flex-wrap items-center gap-3">
-            <input type="text" id="patchSearchInput" placeholder="Filter by patch ID, field, or anomaly..." class="bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-3 py-1.5 text-xs text-[var(--text-main)] w-64 focus:outline-none focus:border-cyan-400" oninput="filterPatchTable()">
-            
-            <select id="splitFilter" class="bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-main)]" onchange="filterPatchTable()">
-              <option value="all">All Splits (640)</option>
-              <option value="train">Train (320)</option>
-              <option value="val">Val (160)</option>
-              <option value="test">Test (160)</option>
-            </select>
-
-            <select id="anomalyFilter" class="bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-main)]" onchange="filterPatchTable()">
-              <option value="all">All Patches</option>
-              <option value="anomalous">Anomalous Only (130)</option>
-              <option value="healthy">Healthy Only (350)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Table Viewport -->
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs" id="patchCatalogTable">
-            <thead class="border-b border-[var(--border-subtle)] text-[var(--text-muted)] font-medium">
-              <tr>
-                <th class="pb-2">Patch ID</th>
-                <th class="pb-2">Split</th>
-                <th class="pb-2">Field ID</th>
-                <th class="pb-2">Anomaly Categories</th>
-                <th class="pb-2">Valid Regions</th>
-                <th class="pb-2">Selected K</th>
-                <th class="pb-2">Canopy Reduction</th>
-                <th class="pb-2">Anomaly Recall</th>
-                <th class="pb-2">Energy Proxy (J)</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[var(--border-subtle)] font-mono" id="patchTableBody">
-              <!-- Dynamically rendered via JS -->
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Pagination Controls -->
-        <div class="flex items-center justify-between text-xs text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)]">
-          <span id="tablePageInfo">Showing 1 - 15 of 640 patches</span>
-          <div class="flex items-center gap-2">
-            <button id="prevPageBtn" class="px-2.5 py-1 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] disabled:opacity-40" onclick="changePage(-1)">Previous</button>
-            <button id="nextPageBtn" class="px-2.5 py-1 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] disabled:opacity-40" onclick="changePage(1)">Next</button>
-          </div>
-        </div>
-      </div>
-
-    </section>
-
-    <!-- ========================================================================= -->
-    <!-- TAB 6: SCIENTIFIC AUDIT DISCLOSURES -->
-    <!-- ========================================================================= -->
-    <section id="tab-audit" class="tab-content hidden space-y-6">
-      
-      <div class="bg-[var(--bg-surface)] p-6 rounded-xl border border-[var(--border-subtle)] space-y-6">
+    <!-- Active Patch Metadata Banner -->
+    <div class="panel-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 bg-white">
+      <div class="flex items-center gap-3">
+        <span class="h-3 w-3 rounded-full bg-[var(--color-blue-primary)]"></span>
         <div>
-          <h2 class="text-base font-bold text-[var(--text-main)] flex items-center gap-2">
-            <span>🔬</span> Scientific & Methodological Audit Registry
-          </h2>
-          <p class="text-xs text-[var(--text-muted)]">Verified compliance records, formal disclosures, and mathematical definitions</p>
+          <h2 id="presPatchTitle" class="text-base font-extrabold text-[var(--color-forest-dark)] leading-tight">Standing Water (Contiguous Flood)</h2>
+          <p id="presPatchMeta" class="text-xs text-[var(--text-muted)] font-mono">Patch: 1FXQRCFNY_2000-3000-2512-3512_p256_128 | Split: val | Field: 10</p>
         </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="presPatchBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+          Severe Localized Stress
+        </span>
+        <span id="presGtBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          Ground Truth Verified
+        </span>
+      </div>
+    </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+    <!-- Main 2-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      
+      <!-- LEFT PANEL: Crop Stress Visualization -->
+      <section class="panel-card p-5 space-y-4 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+          <div>
+            <h3 class="text-sm font-bold text-[var(--color-forest)] uppercase tracking-wider">Crop Stress Visualization</h3>
+            <p id="activeLayerLabel" class="text-xs text-[var(--text-muted)]">RSDI Empirical Contrast Heatmap</p>
+          </div>
           
-          <div class="space-y-4">
-            <div class="p-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] space-y-2">
-              <h3 class="font-bold text-cyan-400">1. Heuristic Spectral Contrast Index (RSDI)</h3>
-              <p class="text-[var(--text-muted)] leading-relaxed">
-                The index calculated as <code class="text-cyan-300">(NIR - Red) / (NIR + Red + 1e-7)</code> from 8-bit digital numbers is an empirical spectral-contrast heuristic (RSDI). It is explicitly <strong class="text-[var(--text-main)]">not</strong> physically calibrated surface reflectance NDVI. Priority classes (<code class="text-rose-400">HIGH_STRESS</code>, <code class="text-amber-400">MODERATE_STRESS</code>, <code class="text-emerald-400">HEALTHY</code>) are algorithmic sampling priority tiers for drone bandwidth steering, not biological pathology diagnoses.
-              </p>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] space-y-2">
-              <h3 class="font-bold text-purple-400">2. Ground-Truth Decoupling & Undefined Category Precision</h3>
-              <p class="text-[var(--text-muted)] leading-relaxed">
-                Agriculture-Vision anomaly masks were used strictly post-hoc for diagnostic evaluation. The sampling engine operates with zero access to ground truth. Furthermore, because the drone functions as an <strong class="text-[var(--text-main)]">unclassified spatial ranking engine</strong> rather than a multi-class classifier, category-specific false positives and precision are mathematically undefined. Category metrics evaluate qualifying region <strong class="text-[var(--text-main)]">Recall</strong>.
-              </p>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] space-y-2">
-              <h3 class="font-bold text-emerald-400">3. Valid Canopy Sampling Accounting</h3>
-              <p class="text-[var(--text-muted)] leading-relaxed">
-                <code class="text-emerald-300">valid_reduction_pct</code> is strictly the primary sampling efficiency metric: only valid candidate crop canopy regions ($8,920$ total) are evaluated. Non-field and boundary invalid regions ($1,320$ total) are excluded prior to sampling and are never claimed as sampling savings.
-              </p>
-            </div>
+          <!-- Layer Switcher Pills -->
+          <div class="flex flex-wrap gap-1 bg-[var(--bg-card-subtle)] p-1 rounded-lg border border-[var(--border-main)] text-xs">
+            <button onclick="changeLayer('rgb')" id="btnLayerRgb" class="layer-btn px-2.5 py-1 rounded text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-title)] transition-all">RGB</button>
+            <button onclick="changeLayer('nir')" id="btnLayerNir" class="layer-btn px-2.5 py-1 rounded text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-title)] transition-all">NIR</button>
+            <button onclick="changeLayer('rsdi')" id="btnLayerRsdi" class="layer-btn active px-2.5 py-1 rounded text-xs font-semibold transition-all">RSDI Heatmap</button>
+            <button onclick="changeLayer('gt')" id="btnLayerGt" class="layer-btn px-2.5 py-1 rounded text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-title)] transition-all">Ground Truth</button>
           </div>
-
-          <div class="space-y-4">
-            <div class="p-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] space-y-2">
-              <h3 class="font-bold text-amber-400">4. Linear Proxy Resource & Energy Modeling</h3>
-              <p class="text-[var(--text-muted)] leading-relaxed">
-                All computational and RF transmission energy estimates ($834.87\text{ J} \to 335.79\text{ J}$) are theoretical linear computational proxy models based on standard edge specifications ($15\text{ W}$ inference, $2.5\text{ W}$ transmission, $1.0\text{ NCU}$). They are explicitly distinct from physical battery drain measurements.
-              </p>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] space-y-2">
-              <h3 class="font-bold text-rose-400">5. Apache Spark Local Mode vs. Multi-Node Clusters</h3>
-              <p class="text-[var(--text-muted)] leading-relaxed">
-                Running Apache Spark in local mode (<code class="text-rose-300">local[k]</code>) on Windows incurs Py4J socket serialization, JVM-to-Python IPC, and single-disk I/O contention. Vectorized single-thread NumPy is faster for small datasets (~200 MB). Spark's architectural objective is horizontal scaling across multi-node cloud clusters for multi-terabyte fleet surveys.
-              </p>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] space-y-2">
-              <h3 class="font-bold text-sky-400">6. Cumulative Test Suite Verification Status</h3>
-              <p class="text-[var(--text-muted)] leading-relaxed">
-                The entire cumulative test suite consists of <strong class="text-emerald-400">111 automated pytest unit & integration tests</strong> spanning adaptive sampling, dataset multi-modality, PySpark distributed evaluation, statistical significance (&alpha; = 0.01), and boundary conditions, with a <strong class="text-emerald-400">100% pass rate</strong> (0 failures, 0 skipped).
-              </p>
-            </div>
-          </div>
-
         </div>
+
+        <!-- Image Container (360x360 px, centered, crisp) -->
+        <div class="relative w-full max-w-[380px] mx-auto aspect-square rounded-lg overflow-hidden border border-[var(--border-main)] bg-slate-900 shadow-inner flex items-center justify-center">
+          <img id="patchBaseImage" src="" alt="Crop Stress Image" class="w-full h-full object-cover">
+          <img id="patchGtOverlay" src="" alt="Ground Truth Overlay" class="absolute inset-0 w-full h-full object-cover opacity-60 hidden pointer-events-none">
+          
+          <!-- Layer watermark badge -->
+          <div id="layerWatermark" class="absolute bottom-2 left-2 bg-black/60 text-white text-[10px] font-mono px-2 py-0.5 rounded backdrop-blur-xs">
+            RSDI Band
+          </div>
+        </div>
+
+        <!-- RSDI Stress Scale Legend Bar -->
+        <div class="space-y-1.5 pt-1">
+          <div class="flex justify-between text-[11px] font-semibold text-[var(--text-muted)]">
+            <span class="text-emerald-700">Healthy Canopy (&gt;0.40)</span>
+            <span class="text-amber-700">Moderate Stress (0.25–0.40)</span>
+            <span class="text-rose-700">Severe Stress (&lt;0.25)</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-600 border border-[var(--border-main)]"></div>
+          <p class="text-[11px] text-[var(--text-muted)] italic text-center">
+            Empirical Relative Stress Deficit Index (RSDI) computed locally per canopy region.
+          </p>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: Adaptive Spatial Sampling (4x4 Grid matching Slide 4) -->
+      <section class="panel-card p-5 space-y-4 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+          <div>
+            <h3 class="text-sm font-bold text-[var(--color-forest)] uppercase tracking-wider">Adaptive Spatial Sampling (4×4 Grid)</h3>
+            <p class="text-xs text-[var(--text-muted)]">Blue: Selected for transmission • Grey: Skipped healthy canopy</p>
+          </div>
+          <span id="presSamplingReadout" class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-[var(--color-blue-primary)] border border-blue-200">
+            Selected: 6 / 16 Regions (37.5%)
+          </span>
+        </div>
+
+        <!-- 4x4 Grid Container (Matching Slide 4) -->
+        <div class="w-full max-w-[380px] mx-auto aspect-square p-2 bg-[var(--bg-card-subtle)] rounded-lg border border-[var(--border-main)] shadow-inner">
+          <div id="spatialGridOverlay" class="grid grid-cols-4 grid-rows-4 gap-2 w-full h-full">
+            <!-- 16 Grid Cells Rendered Dynamically -->
+          </div>
+        </div>
+
+        <!-- Clickable Inspected Region Detail Sub-Card -->
+        <div class="p-3.5 rounded-lg bg-white border border-[var(--border-main)] shadow-xs space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="h-2 w-2 rounded-full bg-[var(--color-blue-primary)]"></span>
+              <span id="inspectedRegionId" class="text-xs font-bold font-mono text-[var(--color-forest-dark)]">Region reg_05</span>
+              <span id="regCoord" class="text-[11px] text-[var(--text-muted)] font-mono">(Row 1, Col 1)</span>
+            </div>
+            <button id="btnToggleManual" onclick="toggleSelectedRegionManual()" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 hover:bg-blue-100 text-[var(--color-blue-primary)] border border-blue-200 transition-all cursor-pointer">
+              Toggle Manual Selection
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <span class="text-[var(--text-muted)]">RSDI Score:</span>
+              <span id="regRsdi" class="font-bold font-mono text-[var(--text-title)]">0.1842</span>
+            </div>
+            <div>
+              <span class="text-[var(--text-muted)]">Stress Tier:</span>
+              <span id="regTier" class="font-bold text-rose-600">HIGH STRESS</span>
+            </div>
+            <div>
+              <span class="text-[var(--text-muted)]">Ground Truth:</span>
+              <span id="regGt" class="font-bold text-[var(--color-forest-dark)]">standing_water (84.2%)</span>
+            </div>
+            <div>
+              <span class="text-[var(--text-muted)]">Status:</span>
+              <span id="regStatus" class="font-bold text-[var(--color-blue-primary)]">ALGORITHM SELECTED</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Sampling Controls (Clean, Compact Bar) -->
+    <section class="panel-card p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+        <h3 class="text-xs font-bold text-[var(--color-forest)] uppercase tracking-wider">Dynamic Sampling Parameters &amp; Re-simulation</h3>
+        <span class="text-[11px] text-[var(--text-muted)]">Adjusting sliders dynamically re-runs priority selection in real-time</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
+        
+        <!-- Budget Slider -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-[var(--color-forest)]">Sampling Budget:</span>
+            <span id="budgetSliderVal" class="text-[var(--color-blue-primary)] font-mono">37.5% (6 cells)</span>
+          </div>
+          <input id="budgetRatioSlider" type="range" min="10" max="60" step="2.5" value="37.5" oninput="updateInteractiveBudget(this.value)" class="w-full accent-[var(--color-blue-primary)] cursor-pointer">
+          <div class="flex justify-between text-[10px] text-[var(--text-muted)]">
+            <span>10% (High Reduction)</span>
+            <span>60% (High Coverage)</span>
+          </div>
+        </div>
+
+        <!-- Exploration Rate Slider -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-[var(--color-forest)]">Exploration Rate:</span>
+            <span id="explorSliderVal" class="text-[var(--color-blue-primary)] font-mono">10% (1 cell)</span>
+          </div>
+          <input id="explorationSlider" type="range" min="0" max="20" step="5" value="10" oninput="updateInteractiveExploration(this.value)" class="w-full accent-[var(--color-blue-primary)] cursor-pointer">
+          <div class="flex justify-between text-[10px] text-[var(--text-muted)]">
+            <span>0% (Exploit Only)</span>
+            <span>20% (Max Diversity)</span>
+          </div>
+        </div>
+
+        <!-- Category Overlap Threshold Pills -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-[var(--color-forest)]">Category Overlap Threshold:</div>
+          <div id="thresholdToggleGroup" class="flex gap-1 bg-[var(--bg-card-subtle)] p-1 rounded-md border border-[var(--border-main)]">
+            <button onclick="selectThreshold('0%')" class="px-2.5 py-0.5 rounded text-xs font-mono font-medium text-[var(--text-muted)] hover:text-black transition-all">0%</button>
+            <button onclick="selectThreshold('5%')" class="px-2.5 py-0.5 rounded text-xs font-mono font-medium text-[var(--text-muted)] hover:text-black transition-all">5%</button>
+            <button onclick="selectThreshold('10%')" class="px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-[var(--color-forest)] text-white transition-all">10%</button>
+            <button onclick="selectThreshold('20%')" class="px-2.5 py-0.5 rounded text-xs font-mono font-medium text-[var(--text-muted)] hover:text-black transition-all">20%</button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2 pt-2 md:pt-0">
+          <button onclick="triggerReSimulation()" class="flex-1 py-2 px-3 rounded-md bg-[var(--color-blue-primary)] hover:bg-[var(--color-blue-dark)] text-white text-xs font-bold shadow-xs transition-all cursor-pointer text-center">
+            ↺ Re-simulate
+          </button>
+          <button onclick="resetManualOverrides()" class="py-2 px-3 rounded-md bg-[var(--bg-card-subtle)] hover:bg-[#E2E8F0] text-[var(--text-muted)] hover:text-black text-xs font-semibold border border-[var(--border-main)] transition-all cursor-pointer">
+            Reset
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Results Summary (Exactly 4 Prominent KPI Cards matching Slide 4) -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold text-[var(--color-forest)] uppercase tracking-wider">Evaluation Metrics Summary (Slide 4 Readouts)</h3>
+        <span class="text-[11px] text-[var(--text-muted)]">Live patch simulation compared with 640-patch fleet benchmarks</span>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        
+        <!-- KPI 1: Sampling Reduction -->
+        <div class="panel-card p-4 flex flex-col justify-between border-l-4 border-l-[var(--color-forest)]">
+          <span class="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wide">Sampling Reduction</span>
+          <div class="my-2">
+            <span id="dynCanopyRed" class="kpi-number text-3xl font-extrabold text-[var(--color-forest-dark)]">62.5%</span>
+          </div>
+          <p id="dynCanopyRedSub" class="text-[11px] text-[var(--text-muted)]">10 of 16 canopy regions omitted</p>
+        </div>
+
+        <!-- KPI 2: Anomaly Recall -->
+        <div class="panel-card p-4 flex flex-col justify-between border-l-4 border-l-[var(--color-blue-primary)]">
+          <span class="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wide">Anomaly Recall</span>
+          <div class="my-2">
+            <span id="dynGtRecall" class="kpi-number text-3xl font-extrabold text-[var(--color-blue-primary)]">100.0%</span>
+          </div>
+          <p id="dynGtRecallSub" class="text-[11px] text-[var(--text-muted)]">All 3 stress regions captured</p>
+        </div>
+
+        <!-- KPI 3: Estimated Energy Savings -->
+        <div class="panel-card p-4 flex flex-col justify-between border-l-4 border-l-[var(--color-forest-light)]">
+          <span class="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wide">Estimated Energy Savings</span>
+          <div class="my-2">
+            <span id="dynEnergySavings" class="kpi-number text-3xl font-extrabold text-[var(--color-forest-light)]">58.2%</span>
+          </div>
+          <p id="dynEnergySavingsSub" class="text-[11px] text-[var(--text-muted)]">313.1 J vs 834.9 J transmission</p>
+        </div>
+
+        <!-- KPI 4: Selected Regions Count -->
+        <div class="panel-card p-4 flex flex-col justify-between border-l-4 border-l-slate-600">
+          <span class="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wide">Selected Regions</span>
+          <div class="my-2">
+            <span id="dynKCount" class="kpi-number text-3xl font-extrabold text-[var(--color-forest-dark)]">6 / 16</span>
+          </div>
+          <p class="text-[11px] text-[var(--text-muted)]">Within 37.5% budget limit</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Strategy Comparison (3 Side-by-Side Spatial Mini-Grids) -->
+    <section class="panel-card p-5 space-y-4">
+      <div class="border-b border-[var(--border-subtle)] pb-2.5">
+        <h3 class="text-sm font-bold text-[var(--color-forest)] uppercase tracking-wider">Strategy Comparison: Full Uniform vs. Equal-Budget vs. StressSense</h3>
+        <p class="text-xs text-[var(--text-muted)]">Demonstrating why adaptive sampling captures localized crop stress while equal-budget random downsampling fails.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Strategy 1: Full Uniform -->
+        <div class="p-4 rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-main)] flex flex-col items-center space-y-3">
+          <div class="text-center">
+            <h4 class="text-xs font-bold text-[var(--text-title)] uppercase tracking-wider">1. Full Uniform (Baseline)</h4>
+            <span class="text-[11px] text-[var(--text-muted)]">16 / 16 Regions (100% Transmission)</span>
+          </div>
+          <div class="w-32 h-32 p-1.5 bg-white rounded border border-[var(--border-main)] shadow-inner">
+            <div id="gridFullUniform" class="grid grid-cols-4 grid-rows-4 gap-1 w-full h-full">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+          <div class="text-center space-y-1">
+            <p class="text-xs font-bold text-slate-700">0% Energy Savings</p>
+            <p class="text-[11px] text-[var(--text-muted)]">Excessive transmission of redundant healthy canopy data.</p>
+          </div>
+        </div>
+
+        <!-- Strategy 2: Equal-Budget Uniform -->
+        <div class="p-4 rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-main)] flex flex-col items-center space-y-3">
+          <div class="text-center">
+            <h4 class="text-xs font-bold text-[var(--text-title)] uppercase tracking-wider">2. Equal-Budget (Uniform/Random)</h4>
+            <span class="text-[11px] text-[var(--text-muted)]">6 / 16 Regions (37.5% Budget)</span>
+          </div>
+          <div class="w-32 h-32 p-1.5 bg-white rounded border border-[var(--border-main)] shadow-inner">
+            <div id="gridEqualBudget" class="grid grid-cols-4 grid-rows-4 gap-1 w-full h-full">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+          <div class="text-center space-y-1">
+            <p id="cmpEqualRecall" class="text-xs font-bold text-amber-700">33.3% Anomaly Recall</p>
+            <p class="text-[11px] text-[var(--text-muted)]">Blind downsampling misses localized high-stress anomalies.</p>
+          </div>
+        </div>
+
+        <!-- Strategy 3: StressSense Adaptive -->
+        <div class="p-4 rounded-lg bg-blue-50/50 border border-blue-200 flex flex-col items-center space-y-3 shadow-xs">
+          <div class="text-center">
+            <h4 class="text-xs font-bold text-[var(--color-blue-primary)] uppercase tracking-wider">3. StressSense Adaptive (Proposed)</h4>
+            <span class="text-[11px] text-[var(--color-blue-dark)] font-semibold">6 / 16 Regions (37.5% Budget)</span>
+          </div>
+          <div class="w-32 h-32 p-1.5 bg-white rounded border border-blue-300 shadow-inner">
+            <div id="gridStressSense" class="grid grid-cols-4 grid-rows-4 gap-1 w-full h-full">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+          <div class="text-center space-y-1">
+            <p id="cmpAdaptRecall" class="text-xs font-bold text-emerald-700">100.0% Anomaly Recall</p>
+            <p class="text-[11px] text-[var(--text-muted)] font-medium">Guarantees high-stress capture + saves 58.2% energy.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Three Feature Explanations (Bottom Strip matching Slide 4) -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+      
+      <!-- Feature 1 -->
+      <div class="panel-card p-4 space-y-1.5 border-t-4 border-t-[var(--color-forest)]">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-[var(--color-forest)] font-mono">01</span>
+          <h4 class="text-xs font-bold text-[var(--color-forest-dark)] uppercase tracking-wider">Crop Stress Analysis</h4>
+        </div>
+        <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+          Extracts RSDI-based stress information from RGB/NIR imagery to classify canopy vigor across empirical stress tiers.
+        </p>
+      </div>
+
+      <!-- Feature 2 -->
+      <div class="panel-card p-4 space-y-1.5 border-t-4 border-t-[var(--color-blue-primary)]">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-[var(--color-blue-primary)] font-mono">02</span>
+          <h4 class="text-xs font-bold text-[var(--color-blue-primary)] uppercase tracking-wider">Adaptive Spatial Sampling</h4>
+        </div>
+        <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+          Selects high-priority stress regions and exploratory samples using a 3-tier heuristic while omitting uniform healthy canopy.
+        </p>
+      </div>
+
+      <!-- Feature 3 -->
+      <div class="panel-card p-4 space-y-1.5 border-t-4 border-t-[var(--color-forest-light)]">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-[var(--color-forest-light)] font-mono">03</span>
+          <h4 class="text-xs font-bold text-[var(--color-forest-dark)] uppercase tracking-wider">Interactive Evaluation</h4>
+        </div>
+        <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+          Allows users to adjust sampling budget, exploration rates, and category thresholds to evaluate real-time trade-offs.
+        </p>
       </div>
 
     </section>
 
   </main>
 
-  <!-- Footer -->
-  <footer class="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-4 px-6 text-center text-xs text-[var(--text-muted)]">
-    <p>StressSense Autonomous Crop Monitoring Platform &copy; 2026 | Verified under Apache Spark 4.3.0 & Python 3.11</p>
-  </footer>
+  <!-- ============================================================ -->
+  <!-- DETAILED ENGINEERING MODE (For Deep Technical & Audit Proof) -->
+  <!-- ============================================================ -->
+  <div id="detailedView" class="hidden max-w-7xl mx-auto w-full px-6 py-6 space-y-6 flex-1">
+    
+    <!-- Detailed Mode Sub-Navigation -->
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-main)] pb-3">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold text-[var(--color-forest)] uppercase tracking-wider">Engineering Console:</span>
+        <div class="flex gap-1">
+          <button onclick="switchTab('tab-overview')" class="tab-btn active px-3 py-1.5 text-xs font-medium transition-colors">Overview</button>
+          <button onclick="switchTab('tab-inspector')" class="tab-btn px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors">Inspector</button>
+          <button onclick="switchTab('tab-sensitivity')" class="tab-btn px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors">Sensitivity (0%-20%)</button>
+          <button onclick="switchTab('tab-spark')" class="tab-btn px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors">Spark Telemetry</button>
+          <button onclick="switchTab('tab-catalog')" class="tab-btn px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors">Catalog (640)</button>
+          <button onclick="switchTab('tab-audit')" class="tab-btn px-3 py-1.5 text-xs font-medium text-[var(--text-muted)] transition-colors">Audit Registry</button>
+        </div>
+      </div>
+      <button onclick="switchViewMode('presentation')" class="text-xs font-bold text-[var(--color-blue-primary)] hover:underline flex items-center gap-1 cursor-pointer">
+        ← Back to Presentation Mode
+      </button>
+    </div>
 
-  <!-- Embedded Complete Dataset Payload -->
-  <script id="dashboard-payload" type="application/json">
-__PAYLOAD_JSON__
-  </script>
+    <!-- TAB 1: OVERVIEW -->
+    <div id="tab-overview" class="tab-content space-y-6">
+      <div class="panel-card p-6 space-y-4">
+        <h3 class="text-base font-bold text-[var(--color-forest)]">Fleet-wide Benchmark Overview (640 Aerial Patches)</h3>
+        <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+          Comprehensive evaluation across 640 orthomosaic patches (480 annotated, 160 unlabeled test patches).
+          Statistical significance established at Bonferroni-corrected &alpha; = 0.00333 (p &lt; 0.0001).
+        </p>
 
-  <!-- Client-Side Dashboard Interactive Controller -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2">
+          <div class="p-3 bg-[var(--bg-card-subtle)] rounded border border-[var(--border-main)]">
+            <span class="text-[11px] text-[var(--text-muted)] uppercase">Valid Canopy Reduction</span>
+            <p class="text-2xl font-bold text-[var(--color-forest-dark)] font-mono">60.06%</p>
+            <span class="text-[10px] text-[var(--text-muted)]">Median: 62.50%</span>
+          </div>
+          <div class="p-3 bg-[var(--bg-card-subtle)] rounded border border-[var(--border-main)]">
+            <span class="text-[11px] text-[var(--text-muted)] uppercase">High-Stress Capture</span>
+            <p class="text-2xl font-bold text-rose-600 font-mono">100.0%</p>
+            <span class="text-[10px] text-[var(--text-muted)]">Equal-budget: 39.02%</span>
+          </div>
+          <div class="p-3 bg-[var(--bg-card-subtle)] rounded border border-[var(--border-main)]">
+            <span class="text-[11px] text-[var(--text-muted)] uppercase">Composite Mask Recall</span>
+            <p class="text-2xl font-bold text-[var(--color-blue-primary)] font-mono">48.37%</p>
+            <span class="text-[10px] text-[var(--text-muted)]">Invariant across overlaps</span>
+          </div>
+          <div class="p-3 bg-[var(--bg-card-subtle)] rounded border border-[var(--border-main)]">
+            <span class="text-[11px] text-[var(--text-muted)] uppercase">Spark Throughput</span>
+            <p class="text-2xl font-bold text-[var(--color-forest)] font-mono">43.13 pps</p>
+            <span class="text-[10px] text-[var(--text-muted)]">Steady-state: 52.26 pps</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: INSPECTOR -->
+    <div id="tab-inspector" class="tab-content hidden space-y-6">
+      <div class="panel-card p-6 space-y-4">
+        <h3 class="text-base font-bold text-[var(--color-forest)]">Raw Patch &amp; Region Inspector</h3>
+        <p class="text-xs text-[var(--text-muted)]">Inspect raw features for all 16 spatial tiles in the currently selected patch.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border-main)] text-[var(--color-forest)]">
+                <th class="py-2">Region ID</th>
+                <th class="py-2">Row, Col</th>
+                <th class="py-2">Valid Canopy</th>
+                <th class="py-2">Mean RSDI</th>
+                <th class="py-2">Stress Tier</th>
+                <th class="py-2">GT Anomaly</th>
+                <th class="py-2">GT % Area</th>
+                <th class="py-2">Adaptive Status</th>
+              </tr>
+            </thead>
+            <tbody id="inspectorTableBody" class="divide-y divide-[var(--border-subtle)]">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: SENSITIVITY -->
+    <div id="tab-sensitivity" class="tab-content hidden space-y-6">
+      <div class="panel-card p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-[var(--color-forest)]">Category Overlap Sensitivity (0%, 5%, 10%, 20%)</h3>
+          <span class="text-xs text-[var(--text-muted)]">Default operational threshold: 10%</span>
+        </div>
+        <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+          Sensitivity sweep showing recall behavior under strict positive overlap (&gt;0%) versus inclusive thresholds (5%, 10%, 20%).
+          Demonstrates denominator contraction effect where standing water recall reaches 100.0% at 20% overlap.
+        </p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border-main)] text-[var(--color-forest)]">
+                <th class="py-2">Category</th>
+                <th class="py-2">Patches</th>
+                <th class="py-2">Qualifying Regions</th>
+                <th class="py-2">Adaptive Recall</th>
+                <th class="py-2">Equal-Budget Recall</th>
+                <th class="py-2">Recall Gain</th>
+              </tr>
+            </thead>
+            <tbody id="sensitivityTableBody" class="divide-y divide-[var(--border-subtle)] font-mono">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: SPARK TELEMETRY -->
+    <div id="tab-spark" class="tab-content hidden space-y-6">
+      <div class="panel-card p-6 space-y-4">
+        <h3 class="text-base font-bold text-[var(--color-forest)]">Apache Spark Distributed Telemetry &amp; Scaling Audit</h3>
+        <p class="text-xs text-[var(--text-muted)] leading-relaxed">
+          Empirical measurements on Windows 11 under PySpark 3.5.3 across local worker configurations.
+          Audited finding: Local multi-threading does not achieve speedup due to single-machine JVM overhead and CPU saturation.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+          <div class="p-3 bg-[var(--bg-card-subtle)] rounded border border-[var(--border-main)]">
+            <span class="text-[11px] font-bold text-[var(--color-forest)]">local[1] Baseline</span>
+            <p class="text-xl font-bold font-mono text-[var(--color-forest-dark)]">43.13 pps</p>
+            <p class="text-[10px] text-[var(--text-muted)]">Startup: 2.68s | Steady: 12.17s</p>
+          </div>
+          <div class="p-3 bg-[var(--bg-card-subtle)] rounded border border-[var(--border-main)]">
+            <span class="text-[11px] font-bold text-[var(--color-forest)]">local[2] Dual Core</span>
+            <p class="text-xl font-bold font-mono text-[var(--color-forest-dark)]">37.15 pps</p>
+            <p class="text-[10px] text-[var(--text-muted)]">Startup: 2.76s | Steady: 14.47s</p>
+          </div>
+          <div class="p-3 bg-[var(--bg-card-subtle)] rounded border border-[var(--border-main)]">
+            <span class="text-[11px] font-bold text-[var(--color-forest)]">local[4] Quad Core</span>
+            <p class="text-xl font-bold font-mono text-[var(--color-forest-dark)]">34.46 pps</p>
+            <p class="text-[10px] text-[var(--text-muted)]">Startup: 2.79s | Steady: 15.78s</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: CATALOG (640 Patches) -->
+    <div id="tab-catalog" class="tab-content hidden space-y-4">
+      <div class="panel-card p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-base font-bold text-[var(--color-forest)]">Dataset Catalog (640 Orthomosaic Patches)</h3>
+          <div class="flex items-center gap-2">
+            <input id="patchSearchInput" oninput="filterPatchTable()" type="text" placeholder="Search patch ID, field, category..." class="text-xs bg-white border border-[var(--border-main)] px-3 py-1.5 rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--color-blue-primary)]">
+            <select id="splitFilter" onchange="filterPatchTable()" class="text-xs bg-white border border-[var(--border-main)] px-2 py-1.5 rounded-md">
+              <option value="all">All Splits</option>
+              <option value="train">Train</option>
+              <option value="val">Val</option>
+              <option value="test">Test</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border-main)] text-[var(--color-forest)]">
+                <th class="py-2">Patch ID</th>
+                <th class="py-2">Split</th>
+                <th class="py-2">Field ID</th>
+                <th class="py-2">Anomaly Category</th>
+                <th class="py-2">Valid Tiles</th>
+                <th class="py-2">Selected K</th>
+                <th class="py-2">Reduction %</th>
+                <th class="py-2">Recall %</th>
+                <th class="py-2">Energy (J)</th>
+              </tr>
+            </thead>
+            <tbody id="patchTableBody" class="divide-y divide-[var(--border-subtle)] font-mono">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-xs">
+          <span id="tablePageInfo" class="text-[var(--text-muted)]">Showing 1 - 15 of 640 patches</span>
+          <div class="flex gap-1">
+            <button id="prevPageBtn" onclick="changePage(-1)" class="px-2.5 py-1 rounded border border-[var(--border-main)] bg-white disabled:opacity-40">Previous</button>
+            <button id="nextPageBtn" onclick="changePage(1)" class="px-2.5 py-1 rounded border border-[var(--border-main)] bg-white disabled:opacity-40">Next</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: AUDIT REGISTRY -->
+    <div id="tab-audit" class="tab-content hidden space-y-4">
+      <div class="panel-card p-6 space-y-4">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📜</span>
+          <h3 class="text-base font-bold text-[var(--color-forest)]">Scientific Audit Registry &amp; Certification Disclosures</h3>
+        </div>
+        <div class="p-3 bg-amber-50 border border-amber-200 rounded-md text-xs text-amber-900 leading-relaxed space-y-1">
+          <p class="font-bold">STATUS: PASS WITH SCIENTIFIC LIMITATIONS (Certified Phase 4 Final Audit)</p>
+          <p>
+            1. <strong>Composite Recall Invariance:</strong> Evaluated using the any-positive-pixel rule, mathematically invariant (48.37%) to category-specific thresholds.<br>
+            2. <strong>Standing Water Precision:</strong> False positives are unmeasurable at the patch level without non-water ground truth masks. Precision claim retracted per audit rule 3.<br>
+            3. <strong>Denominator Integrity:</strong> 480 annotated patches, 130 anomalous patches, 8,920 valid regions strictly separated from 160 unlabeled test patches.
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Embedded JSON Payload -->
+  <script id="dashboard-payload" type="application/json">__PAYLOAD_JSON__</script>
+
+  <!-- Application Logic & Interactive Simulation Engine -->
   <script>
-    // 1. Load Data
+    // 1. Data Ingestion
     const rawData = JSON.parse(document.getElementById('dashboard-payload').textContent);
     const kpis = rawData.kpis;
     const patchTable = rawData.patch_table;
@@ -876,55 +732,51 @@ __PAYLOAD_JSON__
     const repPatches = rawData.representative_patches;
 
     let currentRepPatchIndex = 0;
-    let activeThreshold = "0%";
+    let activeThreshold = "10%";
     let activeLayer = "rsdi";
+    let selectedRegionId = null;
+    let manualOverrides = {}; // region_id -> boolean
+
     let tableCurrentPage = 1;
     const tablePageSize = 15;
     let filteredTableData = [...patchTable];
 
-    // 2. Initialize
+    // 2. Initialization
     document.addEventListener("DOMContentLoaded", () => {
-      initTheme();
-      renderRepPatchButtons();
+      populatePatchSelector();
       loadRepPatch(0);
-      renderSensitivityTable("0%");
+      renderSensitivityTable("10%");
       renderPatchTable();
     });
 
-    // 3. Theme Toggle
-    function toggleTheme() {
-      const html = document.documentElement;
-      const isDark = html.classList.contains("dark");
-      if (isDark) {
-        html.classList.remove("dark");
-        html.classList.add("light");
-        document.getElementById("themeIcon").textContent = "🌙";
-        localStorage.setItem("st_theme", "light");
+    // 3. View Mode Switcher (Presentation Mode vs. Detailed Mode)
+    function switchViewMode(mode) {
+      const presView = document.getElementById("presentationView");
+      const detailView = document.getElementById("detailedView");
+      const btnPres = document.getElementById("btnModePres");
+      const btnDetail = document.getElementById("btnModeDetail");
+
+      if (mode === "presentation") {
+        presView.classList.remove("hidden");
+        detailView.classList.add("hidden");
+        btnPres.className = "px-3 py-1 rounded-md bg-white text-[var(--color-forest)] shadow-xs transition-all cursor-pointer";
+        btnDetail.className = "px-3 py-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-title)] transition-all cursor-pointer";
       } else {
-        html.classList.remove("light");
-        html.classList.add("dark");
-        document.getElementById("themeIcon").textContent = "☀️";
-        localStorage.setItem("st_theme", "dark");
+        presView.classList.add("hidden");
+        detailView.classList.remove("hidden");
+        btnDetail.className = "px-3 py-1 rounded-md bg-white text-[var(--color-forest)] shadow-xs transition-all cursor-pointer";
+        btnPres.className = "px-3 py-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-title)] transition-all cursor-pointer";
       }
     }
 
-    function initTheme() {
-      const saved = localStorage.getItem("st_theme");
-      if (saved === "light") {
-        document.documentElement.classList.remove("dark");
-        document.documentElement.classList.add("light");
-        document.getElementById("themeIcon").textContent = "🌙";
-      }
-    }
-
-    // 4. Tab Navigation
+    // 4. Tab Navigation (Detailed Mode)
     function switchTab(tabId) {
       document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
       document.querySelectorAll(".tab-btn").forEach(el => {
         el.classList.remove("active");
         el.classList.add("text-[var(--text-muted)]");
       });
-      
+
       const target = document.getElementById(tabId);
       if (target) target.classList.remove("hidden");
 
@@ -935,62 +787,87 @@ __PAYLOAD_JSON__
       }
     }
 
-    // 5. Representative Patch Buttons & Loading
-    function renderRepPatchButtons() {
-      const container = document.getElementById("patchButtonContainer");
-      container.innerHTML = "";
+    // 5. Representative Patch Population
+    function populatePatchSelector() {
+      const selector = document.getElementById("patchSelector");
+      selector.innerHTML = "";
       repPatches.forEach((p, idx) => {
-        const btn = document.createElement("button");
-        btn.className = `px-2.5 py-1 rounded text-xs font-medium transition-colors border ${
-          idx === currentRepPatchIndex
-            ? "bg-cyan-500 text-white border-cyan-400"
-            : "bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-main)]"
-        }`;
-        btn.textContent = p.title.split(" (")[0];
-        btn.onclick = () => {
-          currentRepPatchIndex = idx;
-          renderRepPatchButtons();
-          loadRepPatch(idx);
-        };
-        container.appendChild(btn);
+        const opt = document.createElement("option");
+        opt.value = idx;
+        opt.textContent = `${idx + 1}. ${p.title} (${p.category})`;
+        selector.appendChild(opt);
       });
+    }
+
+    function onPatchSelectChange(idx) {
+      currentRepPatchIndex = idx;
+      manualOverrides = {};
+      loadRepPatch(idx);
+    }
+
+    function triggerRunAnalysis() {
+      manualOverrides = {};
+      loadRepPatch(currentRepPatchIndex);
     }
 
     function loadRepPatch(idx) {
       const p = repPatches[idx];
-      document.getElementById("currentPatchTitle").textContent = p.title;
-      document.getElementById("currentPatchMeta").textContent = `${p.patch_id} | Split: ${p.split} | Field: ${p.field_id}`;
+      document.getElementById("patchSelector").value = idx;
+      document.getElementById("presPatchTitle").textContent = p.title;
+      document.getElementById("presPatchMeta").textContent = `Patch ID: ${p.patch_id} | Split: ${p.split} | Field: ${p.field_id}`;
+      
+      const badge = document.getElementById("presPatchBadge");
+      badge.textContent = p.category.replace('_', ' ').toUpperCase();
 
-      // Update images
+      const gtBadge = document.getElementById("presGtBadge");
+      if (p.split === 'test') {
+        gtBadge.textContent = "Unlabeled Test Split (No GT)";
+        gtBadge.className = "px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200";
+      } else {
+        gtBadge.textContent = "Ground Truth Verified";
+        gtBadge.className = "px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
+      }
+
+      // Update layer imagery
       updateLayerImages(p);
 
-      // Render 4x4 Grid
-      renderSpatialGrid(p);
+      // Default inspected region: first valid region
+      const firstValid = p.regions.find(r => r.is_valid) || p.regions[0];
+      inspectRegion(firstValid);
 
-      // Re-run interactive simulation
+      // Run dynamic simulation
       runInteractiveSimulation(p);
+
+      // Render raw inspector table
+      renderInspectorTable(p);
     }
 
     function updateLayerImages(p) {
       const baseImg = document.getElementById("patchBaseImage");
       const gtImg = document.getElementById("patchGtOverlay");
+      const watermark = document.getElementById("layerWatermark");
 
       if (activeLayer === "rsdi") {
         baseImg.src = p.rsdi_b64;
         gtImg.classList.add("hidden");
+        watermark.textContent = "RSDI Heatmap";
       } else if (activeLayer === "rgb") {
         baseImg.src = p.rgb_b64;
         gtImg.classList.add("hidden");
+        watermark.textContent = "RGB Aerial Band";
       } else if (activeLayer === "nir") {
         baseImg.src = p.nir_b64;
         gtImg.classList.add("hidden");
+        watermark.textContent = "Near-Infrared (NIR)";
       } else if (activeLayer === "gt") {
         baseImg.src = p.rgb_b64;
         if (p.gt_b64) {
           gtImg.src = p.gt_b64;
           gtImg.classList.remove("hidden");
+          watermark.textContent = "RGB + Ground Truth Overlay";
         } else {
           gtImg.classList.add("hidden");
+          watermark.textContent = "No Ground Truth Mask Available";
         }
       }
     }
@@ -1004,78 +881,53 @@ __PAYLOAD_JSON__
         "gt": "Ground-Truth Anomaly Mask Overlay"
       };
       document.getElementById("activeLayerLabel").textContent = labelMap[val] || val;
+
+      // Update button active states
+      document.querySelectorAll(".layer-btn").forEach(btn => btn.classList.remove("active"));
+      if (val === "rgb") document.getElementById("btnLayerRgb").classList.add("active");
+      if (val === "nir") document.getElementById("btnLayerNir").classList.add("active");
+      if (val === "rsdi") document.getElementById("btnLayerRsdi").classList.add("active");
+      if (val === "gt") document.getElementById("btnLayerGt").classList.add("active");
+
       updateLayerImages(repPatches[currentRepPatchIndex]);
     }
 
-    // 6. Spatial 4x4 Grid Rendering
-    function renderSpatialGrid(p) {
-      const grid = document.getElementById("spatialGridOverlay");
-      grid.innerHTML = "";
-
-      p.regions.forEach(r => {
-        const cell = document.createElement("div");
-        cell.className = "grid-cell relative border border-white/20 flex flex-col justify-between p-1 cursor-pointer transition-all";
-        cell.id = `cell-${r.region_id}`;
-
-        // Color coding based on tier and selection
-        let bgStyle = "";
-        let borderHighlight = "";
-        if (!r.is_valid) {
-          bgStyle = "background-color: rgba(0, 0, 0, 0.75);";
-        } else if (r.is_selected_adaptive) {
-          if (r.adaptive_reason === "high_stress_guarantee") {
-            bgStyle = "background-color: rgba(220, 38, 38, 0.45);";
-            borderHighlight = "box-shadow: inset 0 0 0 2px #ef4444;";
-          } else if (r.adaptive_reason === "moderate_stress_priority") {
-            bgStyle = "background-color: rgba(245, 158, 11, 0.45);";
-            borderHighlight = "box-shadow: inset 0 0 0 2px #f59e0b;";
-          } else {
-            bgStyle = "background-color: rgba(59, 130, 246, 0.45);";
-            borderHighlight = "box-shadow: inset 0 0 0 2px #3b82f6;";
-          }
-        } else {
-          bgStyle = "background-color: rgba(255, 255, 255, 0.05);";
-        }
-
-        cell.style = bgStyle + borderHighlight;
-
-        cell.innerHTML = `
-          <div class="flex justify-between items-center text-[10px] font-mono font-bold text-white drop-shadow">
-            <span>${r.region_id.replace('reg_', '')}</span>
-            ${r.is_selected_adaptive ? '<span class="text-xs">✓</span>' : ''}
-          </div>
-          <div class="text-[9px] font-mono text-white/90 drop-shadow text-right">
-            ${r.is_valid ? r.mean_rsdi.toFixed(2) : 'inv'}
-          </div>
-        `;
-
-        cell.onmouseenter = () => inspectRegion(r);
-        grid.appendChild(cell);
-      });
-    }
-
-    function inspectRegion(r) {
-      document.getElementById("inspectedRegionId").textContent = r.region_id;
-      document.getElementById("regCoord").textContent = `Row ${r.row}, Col ${r.col}`;
-      document.getElementById("regRsdi").textContent = r.is_valid ? r.mean_rsdi.toFixed(4) : "N/A (Invalid)";
-      document.getElementById("regTier").textContent = r.stress_tier.toUpperCase();
-      document.getElementById("regStatus").textContent = r.is_selected_adaptive ? `SELECTED (${r.adaptive_reason})` : "OMITTED";
-      
-      const gtText = r.gt_has_anomaly 
-        ? `${r.gt_categories.join(', ') || 'Anomaly'} (${(r.gt_fraction * 100).toFixed(1)}% area)`
-        : "None (Healthy Canopy)";
-      document.getElementById("regGt").textContent = gtText;
-    }
-
-    // 7. Interactive Simulation Logic
+    // 6. Interactive Spatial Grid & Dynamic Simulation
     function updateInteractiveBudget(val) {
-      document.getElementById("budgetSliderVal").textContent = val + "%";
-      runInteractiveSimulation(repPatches[currentRepPatchIndex]);
+      const p = repPatches[currentRepPatchIndex];
+      const validCount = p.regions.filter(r => r.is_valid).length;
+      const k = Math.max(1, Math.ceil(validCount * (parseFloat(val) / 100.0)));
+      document.getElementById("budgetSliderVal").textContent = `${val}% (${k} cells)`;
+      runInteractiveSimulation(p);
     }
 
     function updateInteractiveExploration(val) {
-      document.getElementById("explorSliderVal").textContent = val + "%";
+      const p = repPatches[currentRepPatchIndex];
+      const healthyCount = p.regions.filter(r => r.is_valid && r.stress_tier === 'healthy').length;
+      const nExp = Math.floor(healthyCount * (parseFloat(val) / 100.0));
+      document.getElementById("explorSliderVal").textContent = `${val}% (${nExp} cell${nExp === 1 ? '' : 's'})`;
+      runInteractiveSimulation(p);
+    }
+
+    function triggerReSimulation() {
       runInteractiveSimulation(repPatches[currentRepPatchIndex]);
+    }
+
+    function resetManualOverrides() {
+      manualOverrides = {};
+      runInteractiveSimulation(repPatches[currentRepPatchIndex]);
+    }
+
+    function toggleSelectedRegionManual() {
+      if (!selectedRegionId) return;
+      const p = repPatches[currentRepPatchIndex];
+      const r = p.regions.find(reg => reg.region_id === selectedRegionId);
+      if (!r || !r.is_valid) return;
+
+      const currentStatus = r.is_selected_adaptive;
+      manualOverrides[selectedRegionId] = !currentStatus;
+      runInteractiveSimulation(p);
+      inspectRegion(r);
     }
 
     function runInteractiveSimulation(p) {
@@ -1091,91 +943,275 @@ __PAYLOAD_JSON__
       const modStress = validRegions.filter(r => r.stress_tier === "moderate_stress");
       const healthy = validRegions.filter(r => r.stress_tier === "healthy");
 
-      // Sort moderate by deficit
+      // Sort moderate by deficit descending
       modStress.sort((a, b) => b.deficit_score - a.deficit_score);
 
       const selected = new Set();
       const reasons = {};
 
-      // 1. High stress guarantee
+      // Priority 1: High stress guarantee
       highStress.forEach(r => {
         selected.add(r.region_id);
         reasons[r.region_id] = "high_stress_guarantee";
       });
 
-      // 2. Exploration
+      // Priority 2: Healthy exploration quota
       const nExplor = Math.min(Math.floor(healthy.length * explorRate), Math.max(0, kBudget - selected.size));
       for (let i = 0; i < nExplor; i++) {
         selected.add(healthy[i].region_id);
         reasons[healthy[i].region_id] = "healthy_exploration";
       }
 
-      // 3. Moderate stress
+      // Priority 3: Moderate stress by deficit
       for (let r of modStress) {
         if (selected.size >= kBudget) break;
         selected.add(r.region_id);
         reasons[r.region_id] = "moderate_stress_priority";
       }
 
-      // 4. Update UI stats
-      const canopyRed = validCount > 0 ? (((validCount - selected.size) / validCount) * 100).toFixed(1) : "0.0";
-      const highCap = highStress.length > 0 
-        ? `${highStress.filter(r => selected.has(r.region_id)).length} / ${highStress.length} (${((highStress.filter(r => selected.has(r.region_id)).length / highStress.length) * 100).toFixed(0)}%)`
-        : "None in patch";
-
-      const gtRegions = validRegions.filter(r => r.gt_has_anomaly);
-      const gtRecall = gtRegions.length > 0
-        ? `${gtRegions.filter(r => selected.has(r.region_id)).length} / ${gtRegions.length} (${((gtRegions.filter(r => selected.has(r.region_id)).length / gtRegions.length) * 100).toFixed(1)}%)`
-        : "No anomaly (Healthy)";
-
-      const fullEnergy = (validCount * 52.18).toFixed(1);
-      const adaptEnergy = (selected.size * 52.18).toFixed(1);
-
-      document.getElementById("dynValidCount").textContent = `${validCount} of 16 cells`;
-      document.getElementById("dynKCount").textContent = `${selected.size} regions`;
-      document.getElementById("dynCanopyRed").textContent = `${canopyRed}% savings`;
-      document.getElementById("dynHighStressCap").textContent = highCap;
-      document.getElementById("dynGtRecall").textContent = gtRecall;
-      document.getElementById("dynEnergy").textContent = `${adaptEnergy} J vs ${fullEnergy} J`;
-
-      // Update grid cell borders & indicators
-      p.regions.forEach(r => {
-        const cell = document.getElementById(`cell-${r.region_id}`);
-        if (!cell) return;
-        r.is_selected_adaptive = selected.has(r.region_id);
-        r.adaptive_reason = reasons[r.region_id] || "not_selected";
-        
-        let bgStyle = "";
-        let borderHighlight = "";
-        if (!r.is_valid) {
-          bgStyle = "background-color: rgba(0, 0, 0, 0.75);";
-        } else if (r.is_selected_adaptive) {
-          if (r.adaptive_reason === "high_stress_guarantee") {
-            bgStyle = "background-color: rgba(220, 38, 38, 0.45);";
-            borderHighlight = "box-shadow: inset 0 0 0 2px #ef4444;";
-          } else if (r.adaptive_reason === "moderate_stress_priority") {
-            bgStyle = "background-color: rgba(245, 158, 11, 0.45);";
-            borderHighlight = "box-shadow: inset 0 0 0 2px #f59e0b;";
-          } else {
-            bgStyle = "background-color: rgba(59, 130, 246, 0.45);";
-            borderHighlight = "box-shadow: inset 0 0 0 2px #3b82f6;";
-          }
-        } else {
-          bgStyle = "background-color: rgba(255, 255, 255, 0.05);";
+      // Apply manual user overrides if any
+      for (let regId in manualOverrides) {
+        if (manualOverrides[regId] === true) {
+          selected.add(regId);
+          reasons[regId] = "manual_user_override";
+        } else if (manualOverrides[regId] === false) {
+          selected.delete(regId);
+          reasons[regId] = "manual_user_omitted";
         }
-        cell.style = bgStyle + borderHighlight;
+      }
+
+      // Update regions state
+      p.regions.forEach(r => {
+        r.is_selected_adaptive = selected.has(r.region_id);
+        r.adaptive_reason = reasons[r.region_id] || (r.is_valid ? "not_selected" : "invalid_mask");
+      });
+
+      // Compute Live Metrics
+      const selectedCount = selected.size;
+      const reductionPct = validCount > 0 ? (((validCount - selectedCount) / validCount) * 100).toFixed(1) : "0.0";
+      
+      const gtRegions = validRegions.filter(r => r.gt_has_anomaly);
+      let gtRecallPct = "100.0";
+      if (gtRegions.length > 0) {
+        const captured = gtRegions.filter(r => selected.has(r.region_id)).length;
+        gtRecallPct = ((captured / gtRegions.length) * 100).toFixed(1);
+      } else if (p.split === "test") {
+        gtRecallPct = "N/A";
+      }
+
+      // Energy model (52.18 J per valid region transmission)
+      const fullEnergy = (validCount * 52.18).toFixed(1);
+      const adaptEnergy = (selectedCount * 52.18).toFixed(1);
+      const energySavingsPct = validCount > 0 ? (((fullEnergy - adaptEnergy) / fullEnergy) * 100).toFixed(1) : "0.0";
+
+      // Update KPI Cards
+      document.getElementById("dynCanopyRed").textContent = `${reductionPct}%`;
+      document.getElementById("dynCanopyRedSub").textContent = `${validCount - selectedCount} of ${validCount} canopy regions omitted`;
+
+      document.getElementById("dynGtRecall").textContent = gtRecallPct === "N/A" ? "N/A" : `${gtRecallPct}%`;
+      document.getElementById("dynGtRecallSub").textContent = gtRegions.length > 0
+        ? `${gtRegions.filter(r => selected.has(r.region_id)).length} of ${gtRegions.length} stress zones captured`
+        : (p.split === "test" ? "Unlabeled test split (no GT)" : "Uniform healthy canopy (0 anomalies)");
+
+      document.getElementById("dynEnergySavings").textContent = `${energySavingsPct}%`;
+      document.getElementById("dynEnergySavingsSub").textContent = `${adaptEnergy} J vs ${fullEnergy} J baseline`;
+
+      document.getElementById("dynKCount").textContent = `${selectedCount} / 16`;
+      document.getElementById("presSamplingReadout").textContent = `Selected: ${selectedCount} / 16 Regions (${(budgetRatio * 100).toFixed(1)}%)`;
+
+      // Render 4x4 Spatial Grid
+      render4x4Grid(p, selected, reasons);
+
+      // Render Strategy Comparison Mini Grids
+      renderStrategyComparisonGrids(p, selected, gtRegions);
+
+      // If an inspected region is selected, refresh its details
+      if (selectedRegionId) {
+        const inspected = p.regions.find(r => r.region_id === selectedRegionId);
+        if (inspected) inspectRegion(inspected);
+      }
+    }
+
+    function render4x4Grid(p, selected, reasons) {
+      const container = document.getElementById("spatialGridOverlay");
+      container.innerHTML = "";
+
+      p.regions.forEach(r => {
+        const cell = document.createElement("div");
+        cell.id = `cell-${r.region_id}`;
+        cell.className = "grid-cell flex flex-col justify-between p-1.5 cursor-pointer border";
+
+        const isSelected = selected.has(r.region_id);
+        const isManual = reasons[r.region_id] === "manual_user_override";
+
+        if (!r.is_valid) {
+          // Non-canopy cell
+          cell.className += " bg-slate-800 text-slate-500 border-slate-700 opacity-60";
+          cell.innerHTML = `
+            <div class="flex justify-between text-[10px] font-mono"><span>${r.region_id.replace('region_r', 'R').replace('_c', ',')}</span></div>
+            <div class="text-[11px] font-mono text-center font-bold">N/A</div>
+            <div class="text-[9px] text-center font-mono">Invalid</div>
+          `;
+        } else if (isSelected) {
+          // Selected cell
+          if (isManual) {
+            cell.className += " bg-cyan-600 text-white border-cyan-400 border-dashed";
+          } else {
+            cell.className += " bg-[var(--color-blue-primary)] text-white border-[var(--color-blue-dark)] shadow-sm";
+          }
+          cell.innerHTML = `
+            <div class="flex justify-between items-center text-[10px] font-mono font-bold">
+              <span>${r.region_id.replace('region_r', 'R').replace('_c', ',')}</span>
+              <span class="text-xs">✓</span>
+            </div>
+            <div class="text-xs font-bold font-mono text-center">${isManual ? 'MANUAL' : 'SELECTED'}</div>
+            <div class="text-[10px] font-mono text-right text-blue-100">${r.mean_rsdi.toFixed(2)}</div>
+          `;
+        } else {
+          // Unselected neutral cell
+          cell.className += " bg-white text-[var(--text-muted)] border-[var(--border-main)] hover:border-slate-400";
+          cell.innerHTML = `
+            <div class="flex justify-between text-[10px] font-mono"><span>${r.region_id.replace('region_r', 'R').replace('_c', ',')}</span></div>
+            <div class="text-[10px] font-mono text-center text-slate-400">—</div>
+            <div class="text-[10px] font-mono text-right text-slate-500">${r.mean_rsdi.toFixed(2)}</div>
+          `;
+        }
+
+        cell.onclick = () => inspectRegion(r);
+        cell.ondblclick = () => {
+          inspectRegion(r);
+          toggleSelectedRegionManual();
+        };
+
+        container.appendChild(cell);
       });
     }
 
-    // 8. Category Sensitivity Table Controller
+    function inspectRegion(r) {
+      selectedRegionId = r.region_id;
+
+      // Highlight active cell outline
+      document.querySelectorAll(".grid-cell").forEach(c => c.style.outline = "");
+      const activeCell = document.getElementById(`cell-${r.region_id}`);
+      if (activeCell) activeCell.style.outline = "2px solid #081C15";
+
+      document.getElementById("inspectedRegionId").textContent = `Region ${r.region_id.replace('region_', '')}`;
+      document.getElementById("regCoord").textContent = `(Row ${r.row}, Col ${r.col})`;
+      document.getElementById("regRsdi").textContent = r.is_valid ? r.mean_rsdi.toFixed(4) : "N/A (Non-canopy)";
+      
+      const tierEl = document.getElementById("regTier");
+      tierEl.textContent = r.stress_tier.replace('_', ' ').toUpperCase();
+      if (r.stress_tier === 'high_stress') {
+        tierEl.className = "font-bold text-rose-600";
+      } else if (r.stress_tier === 'moderate_stress') {
+        tierEl.className = "font-bold text-amber-600";
+      } else {
+        tierEl.className = "font-bold text-emerald-600";
+      }
+
+      const gtEl = document.getElementById("regGt");
+      if (r.gt_has_anomaly) {
+        gtEl.textContent = `${r.gt_categories.join(', ') || 'Anomaly'} (${(r.gt_fraction * 100).toFixed(1)}% area)`;
+        gtEl.className = "font-bold text-rose-700";
+      } else {
+        gtEl.textContent = "None (Healthy Canopy)";
+        gtEl.className = "font-bold text-[var(--color-forest-dark)]";
+      }
+
+      const statusEl = document.getElementById("regStatus");
+      if (!r.is_valid) {
+        statusEl.textContent = "EXCLUDED (Non-Canopy / Border)";
+        statusEl.className = "font-bold text-slate-500";
+      } else if (r.is_selected_adaptive) {
+        if (r.adaptive_reason === "manual_user_override") {
+          statusEl.textContent = "MANUAL USER OVERRIDE";
+          statusEl.className = "font-bold text-cyan-600";
+        } else {
+          statusEl.textContent = `SELECTED (${r.adaptive_reason.replace(/_/g, ' ').toUpperCase()})`;
+          statusEl.className = "font-bold text-[var(--color-blue-primary)]";
+        }
+      } else {
+        statusEl.textContent = "OMITTED (Uniform Healthy Canopy)";
+        statusEl.className = "font-bold text-slate-500";
+      }
+    }
+
+    // 7. Strategy Comparison Mini-Grids
+    function renderStrategyComparisonGrids(p, selected, gtRegions) {
+      // 1. Full Uniform (all 16 cells selected)
+      const gridFull = document.getElementById("gridFullUniform");
+      gridFull.innerHTML = "";
+      for (let i = 0; i < 16; i++) {
+        const cell = document.createElement("div");
+        cell.className = "mini-grid-cell bg-blue-500/80 border border-blue-600";
+        gridFull.appendChild(cell);
+      }
+
+      // 2. Equal-Budget Uniform (checkerboard: 6 cells)
+      const gridEq = document.getElementById("gridEqualBudget");
+      gridEq.innerHTML = "";
+      const eqIndices = new Set([0, 3, 5, 9, 12, 15]);
+      let eqCaptured = 0;
+      for (let i = 0; i < 16; i++) {
+        const cell = document.createElement("div");
+        const r = p.regions[i];
+        if (eqIndices.has(i)) {
+          cell.className = "mini-grid-cell bg-slate-500 border border-slate-600";
+          if (r && r.gt_has_anomaly) eqCaptured++;
+        } else {
+          cell.className = "mini-grid-cell bg-slate-100 border border-slate-200";
+        }
+        gridEq.appendChild(cell);
+      }
+      const eqRecall = gtRegions.length > 0 ? ((eqCaptured / gtRegions.length) * 100).toFixed(1) : "N/A";
+      document.getElementById("cmpEqualRecall").textContent = eqRecall === "N/A" ? "No GT Anomalies" : `${eqRecall}% Anomaly Recall`;
+
+      // 3. StressSense Adaptive (actual selected regions)
+      const gridSS = document.getElementById("gridStressSense");
+      gridSS.innerHTML = "";
+      for (let i = 0; i < 16; i++) {
+        const cell = document.createElement("div");
+        const r = p.regions[i];
+        if (selected.has(r.region_id)) {
+          cell.className = "mini-grid-cell bg-[var(--color-blue-primary)] border border-blue-700 shadow-xs";
+        } else {
+          cell.className = "mini-grid-cell bg-slate-100 border border-slate-200";
+        }
+        gridSS.appendChild(cell);
+      }
+      const ssRecall = document.getElementById("dynGtRecall").textContent;
+      document.getElementById("cmpAdaptRecall").textContent = `${ssRecall} Anomaly Recall`;
+    }
+
+    // 8. Detailed Mode Controllers
+    function renderInspectorTable(p) {
+      const tbody = document.getElementById("inspectorTableBody");
+      tbody.innerHTML = "";
+      p.regions.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50 transition-colors";
+        tr.innerHTML = `
+          <td class="py-2 font-bold font-mono text-[var(--color-forest-dark)]">${r.region_id}</td>
+          <td class="py-2 font-mono">${r.row}, ${r.col}</td>
+          <td class="py-2">${r.is_valid ? '<span class="text-emerald-600 font-bold">Yes</span>' : '<span class="text-slate-400">No</span>'}</td>
+          <td class="py-2 font-mono">${r.is_valid ? r.mean_rsdi.toFixed(4) : 'N/A'}</td>
+          <td class="py-2 font-bold">${r.stress_tier.replace('_', ' ').toUpperCase()}</td>
+          <td class="py-2">${r.gt_has_anomaly ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">${r.gt_categories.join(', ') || 'Anomaly'}</span>` : '<span class="text-slate-400">None</span>'}</td>
+          <td class="py-2 font-mono">${(r.gt_fraction * 100).toFixed(1)}%</td>
+          <td class="py-2 font-bold ${r.is_selected_adaptive ? 'text-[var(--color-blue-primary)]' : 'text-slate-400'}">${r.is_selected_adaptive ? 'SELECTED' : 'OMITTED'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
     function selectThreshold(thresh) {
       activeThreshold = thresh;
       const btns = document.querySelectorAll("#thresholdToggleGroup button");
       btns.forEach(b => {
-        if (b.textContent.includes(thresh)) {
-          b.className = "px-3 py-1 rounded text-xs font-mono font-medium transition-colors bg-cyan-500 text-white";
+        if (b.textContent.trim() === thresh) {
+          b.className = "px-2.5 py-0.5 rounded text-xs font-mono font-bold bg-[var(--color-forest)] text-white transition-all";
         } else {
-          b.className = "px-3 py-1 rounded text-xs font-mono font-medium transition-colors text-[var(--text-muted)] hover:text-[var(--text-main)]";
+          b.className = "px-2.5 py-0.5 rounded text-xs font-mono font-medium text-[var(--text-muted)] hover:text-black transition-all";
         }
       });
       renderSensitivityTable(thresh);
@@ -1183,7 +1219,7 @@ __PAYLOAD_JSON__
 
     function renderSensitivityTable(thresh) {
       const keyMap = { "0%": "thresh_0pct", "5%": "thresh_5pct", "10%": "thresh_10pct", "20%": "thresh_20pct" };
-      const tKey = keyMap[thresh] || "thresh_0pct";
+      const tKey = keyMap[thresh] || "thresh_10pct";
       const tData = categorySens.raw_data[tKey].categories;
       const tbody = document.getElementById("sensitivityTableBody");
       tbody.innerHTML = "";
@@ -1192,36 +1228,30 @@ __PAYLOAD_JSON__
         const c = tData[cat];
         const gain = (c.adaptive_recall_mean - c.equal_recall_mean).toFixed(2);
         const gainSign = gain >= 0 ? `+${gain}%` : `${gain}%`;
-        const gainColor = gain >= 0 ? "text-emerald-400" : "text-rose-400";
+        const gainColor = gain >= 0 ? "text-emerald-700 font-bold" : "text-rose-700 font-bold";
 
         const tr = document.createElement("tr");
-        tr.className = "hover:bg-[var(--bg-surface-elevated)] transition-colors";
+        tr.className = "hover:bg-slate-50 transition-colors";
         tr.innerHTML = `
-          <td class="py-2 font-bold text-[var(--text-main)]">${cat}</td>
-          <td class="py-2 text-[var(--text-muted)]">${c.patch_count}</td>
-          <td class="py-2 text-[var(--text-muted)]">${c.qualifying_region_count}</td>
-          <td class="py-2 font-bold text-cyan-400">${c.adaptive_recall_mean.toFixed(2)}%</td>
-          <td class="py-2 text-purple-400">${c.adaptive_recall_pooled_pct.toFixed(2)}%</td>
-          <td class="py-2 text-[var(--text-muted)]">${c.equal_recall_mean.toFixed(2)}%</td>
-          <td class="py-2 font-bold ${gainColor}">${gainSign}</td>
+          <td class="py-2 font-bold text-[var(--color-forest-dark)]">${cat}</td>
+          <td class="py-2">${c.patch_count}</td>
+          <td class="py-2">${c.qualifying_region_count}</td>
+          <td class="py-2 font-bold text-[var(--color-blue-primary)]">${c.adaptive_recall_mean.toFixed(2)}%</td>
+          <td class="py-2 text-slate-600">${c.equal_recall_mean.toFixed(2)}%</td>
+          <td class="py-2 ${gainColor}">${gainSign}</td>
         `;
         tbody.appendChild(tr);
       }
     }
 
-    // 9. Patch Table Controller & Pagination
     function filterPatchTable() {
       const q = document.getElementById("patchSearchInput").value.toLowerCase();
       const split = document.getElementById("splitFilter").value;
-      const anom = document.getElementById("anomalyFilter").value;
 
       filteredTableData = patchTable.filter(p => {
         const matchQ = p.patch_id.toLowerCase().includes(q) || p.field_id.toLowerCase().includes(q) || p.categories.toLowerCase().includes(q);
         const matchSplit = split === "all" || p.split === split;
-        let matchAnom = true;
-        if (anom === "anomalous") matchAnom = p.has_anomaly === true;
-        if (anom === "healthy") matchAnom = p.has_anomaly === false;
-        return matchQ && matchSplit && matchAnom;
+        return matchQ && matchSplit;
       });
 
       tableCurrentPage = 1;
@@ -1238,17 +1268,17 @@ __PAYLOAD_JSON__
 
       pageData.forEach(p => {
         const tr = document.createElement("tr");
-        tr.className = "hover:bg-[var(--bg-surface-elevated)] transition-colors";
+        tr.className = "hover:bg-slate-50 transition-colors";
         tr.innerHTML = `
-          <td class="py-2 text-cyan-400 font-bold">${p.patch_id}</td>
-          <td class="py-2 text-[var(--text-muted)]">${p.split}</td>
-          <td class="py-2 text-[var(--text-muted)]">${p.field_id}</td>
-          <td class="py-2">${p.has_anomaly ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-rose-500/20 text-rose-300 font-sans">${p.categories}</span>` : '<span class="text-[var(--text-muted)]">none</span>'}</td>
-          <td class="py-2 text-[var(--text-muted)]">${p.valid_regions}</td>
-          <td class="py-2 text-cyan-400">${p.k_selected}</td>
-          <td class="py-2 text-emerald-400">${p.valid_reduction_pct}%</td>
-          <td class="py-2 text-purple-400">${p.adaptive_recall_pct !== null ? p.adaptive_recall_pct + '%' : 'N/A'}</td>
-          <td class="py-2 text-[var(--text-muted)]">${p.energy_adaptive_j} J</td>
+          <td class="py-2 text-[var(--color-blue-primary)] font-bold">${p.patch_id}</td>
+          <td class="py-2">${p.split}</td>
+          <td class="py-2">${p.field_id}</td>
+          <td class="py-2">${p.has_anomaly ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-rose-50 text-rose-700 border border-rose-200 font-bold">${p.categories}</span>` : '<span class="text-slate-400">none</span>'}</td>
+          <td class="py-2">${p.valid_regions}</td>
+          <td class="py-2 text-[var(--color-forest-dark)] font-bold">${p.k_selected}</td>
+          <td class="py-2 text-emerald-700 font-bold">${p.valid_reduction_pct}%</td>
+          <td class="py-2 text-[var(--color-blue-primary)] font-bold">${p.adaptive_recall_pct !== null ? p.adaptive_recall_pct + '%' : 'N/A'}</td>
+          <td class="py-2 text-slate-600">${p.energy_adaptive_j} J</td>
         `;
         tbody.appendChild(tr);
       });

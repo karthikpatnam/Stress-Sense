@@ -118,6 +118,74 @@ class TestDashboardGenerator:
         assert "tab-catalog" in content
         assert "tab-audit" in content
 
+    def test_presentation_mode_elements(self, tmp_path):
+        target = tmp_path / "test_pres_dashboard.html"
+        generator = DashboardGenerator()
+        out = generator.generate_html(target)
+        content = out.read_text(encoding="utf-8")
+
+        # View mode toggles
+        assert "id=\"presentationView\"" in content
+        assert "id=\"detailedView\" class=\"hidden" in content
+        assert "id=\"btnModePres\"" in content
+        assert "id=\"btnModeDetail\"" in content
+
+        # Header controls
+        assert "id=\"patchSelector\"" in content
+        assert "id=\"btnRunAnalysis\"" in content
+
+        # Left panel: Crop Stress Visualization
+        assert "id=\"activeLayerLabel\"" in content
+        assert "id=\"patchBaseImage\"" in content
+        assert "id=\"patchGtOverlay\"" in content
+        assert "id=\"btnLayerRgb\"" in content
+        assert "id=\"btnLayerNir\"" in content
+        assert "id=\"btnLayerRsdi\"" in content
+        assert "id=\"btnLayerGt\"" in content
+
+        # Right panel: 4x4 Spatial Grid
+        assert "id=\"spatialGridOverlay\"" in content
+        assert "id=\"presSamplingReadout\"" in content
+        assert "id=\"inspectedRegionId\"" in content
+        assert "id=\"regRsdi\"" in content
+        assert "id=\"regTier\"" in content
+        assert "id=\"regGt\"" in content
+        assert "id=\"regStatus\"" in content
+        assert "id=\"btnToggleManual\"" in content
+
+        # Sampling controls
+        assert "id=\"budgetRatioSlider\"" in content
+        assert "id=\"explorationSlider\"" in content
+        assert "id=\"thresholdToggleGroup\"" in content
+
+        # Exactly 4 Prominent KPI cards
+        assert "id=\"dynCanopyRed\"" in content
+        assert "id=\"dynGtRecall\"" in content
+        assert "id=\"dynEnergySavings\"" in content
+        assert "id=\"dynKCount\"" in content
+
+        # Strategy comparison 3 mini-grids
+        assert "id=\"gridFullUniform\"" in content
+        assert "id=\"gridEqualBudget\"" in content
+        assert "id=\"gridStressSense\"" in content
+
+        # Three Slide 4 feature explanations
+        assert "Crop Stress Analysis" in content
+        assert "Adaptive Spatial Sampling" in content
+        assert "Interactive Evaluation" in content
+
+    def test_slide4_visual_language(self, tmp_path):
+        target = tmp_path / "test_visual_dashboard.html"
+        generator = DashboardGenerator()
+        out = generator.generate_html(target)
+        content = out.read_text(encoding="utf-8")
+
+        # Visual language styling constants from Slide 4
+        assert "#F8F9F6" in content  # Off-white / light cream canvas
+        assert "#1B4332" in content  # Dark forest green headings
+        assert "#2563EB" in content  # Royal blue interactive accent
+        assert "radial-gradient" in content  # Engineering background grid
+
 
 class TestDashboardServer:
     """Tests for the server configuration and port finding."""
